@@ -1,0 +1,3160 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Bilgi Yarışması</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1420;--card:#1a2335;--card2:#243049;--ink:#f2f5fb;--mut:#93a0b8;--accent:#ffb84d;--ok:#3ecf8e;--bad:#ff5c6c;
+--sai-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sai-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--sai-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));--sai-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif;overflow:hidden}
+h1,h2,.num{font-family:'Bricolage Grotesque',Figtree,sans-serif}
+.stage{position:relative;width:100vw;height:100vh;height:100dvh;padding:calc(var(--sai-t) + 8px) calc(var(--sai-r) + 14px) calc(var(--sai-b) + 8px) calc(var(--sai-l) + 14px);display:flex;flex-direction:column}
+.screen{display:none;flex:1;min-height:0;flex-direction:column}.screen.on{display:flex}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.btn{background:var(--accent);color:#1b1305;font-weight:700;border-radius:12px;padding:10px 20px;font-size:16px}
+.btn.ghost{background:var(--card2);color:var(--ink)}
+/* menu */
+.mtitle{text-align:center;margin:2px 0 8px}.mtitle h1{margin:0;font-size:clamp(22px,7vh,34px)}.mtitle p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.cats{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-items:stretch}
+.cat{background:var(--card);border-radius:16px;padding:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:4px;border:2px solid transparent}
+.cat:active{border-color:var(--accent)}
+.cat b{font-family:'Bricolage Grotesque';font-size:clamp(14px,4.4vh,20px)}.cat span{color:var(--mut);font-size:12px}.cat i{font-style:normal;font-size:clamp(22px,8vh,38px)}
+.cat small{color:var(--accent);font-size:12px;font-weight:700}
+/* game */
+.top{display:flex;align-items:center;gap:10px;height:40px}
+.top .menu{background:var(--card2);border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px}
+.top .grow{flex:1;text-align:center;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gLives{color:var(--bad)}.pill{background:var(--card);border-radius:10px;padding:5px 10px;font-weight:700;font-size:14px;white-space:nowrap}
+.bar{height:8px;background:var(--card);border-radius:5px;overflow:hidden;margin:4px 0 8px}.bar div{height:100%;width:100%;background:var(--accent);transform-origin:left}
+.q{flex:0 0 auto;text-align:center;font-family:'Bricolage Grotesque';font-weight:800;font-size:clamp(16px,5.6vh,26px);line-height:1.2;padding:2px 8px 8px;min-height:2.6em;display:flex;align-items:center;justify-content:center}
+.tag{text-align:center;color:var(--accent);font-size:11px;height:14px;margin-top:-4px}
+.opts{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:8px}
+.opt{background:var(--card);border-radius:14px;font-weight:700;font-size:clamp(14px,4.6vh,20px);padding:6px 12px;display:flex;align-items:center;justify-content:center;text-align:center;border:2px solid transparent;transition:background .15s}
+.opt:active{background:var(--card2)}
+.opt.ok{background:var(--ok);color:#06210f}.opt.bad{background:var(--bad);color:#2a0509}.opt.dim{opacity:.45}
+/* result / overlay */
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.center h2{margin:0;font-size:clamp(20px,7vh,32px)}.big{font-size:clamp(40px,16vh,72px);font-family:'Bricolage Grotesque';font-weight:800;color:var(--accent);line-height:1}
+.row{display:flex;gap:10px}
+#rot{display:none;position:fixed;inset:0;z-index:9;background:var(--bg);align-items:center;justify-content:center;flex-direction:column;gap:10px;font-weight:700;font-size:18px;text-align:center;padding:20px}
+@media (orientation:portrait){#rot{display:flex}}
+</style></head><body>
+<div class="stage">
+ <div class="screen on" id="sMenu">
+  <div class="mtitle"><h1>Bilgi Yarışması</h1><p>10 soru · 15 saniye · 3 can — hızlı cevap daha çok puan</p></div>
+  <div class="cats" id="cats"></div>
+ </div>
+ <div class="screen" id="sGame">
+  <div class="top"><button class="menu" id="bMenu">Menü</button><div class="grow" id="gCat"></div><div class="pill" id="gN">1/10</div><div class="pill" id="gLives">❤❤❤</div><div class="pill">Puan <span id="gScore">0</span></div></div>
+  <div class="bar"><div id="tbar"></div></div>
+  <div class="q" id="qtext"></div><div class="tag" id="qtag"></div>
+  <div class="opts" id="opts"></div>
+ </div>
+ <div class="screen" id="sEnd"><div class="center">
+  <h2 id="eTitle">Bitti</h2><div class="big" id="eScore">0</div>
+  <div id="eInfo" style="color:var(--mut)"></div>
+  <div class="row"><button class="btn" id="bAgain">Tekrar oyna</button><button class="btn ghost" id="bMenu2">Menü</button></div>
+ </div></div>
+</div>
+<div id="rot"><div style="font-size:42px">📱↻</div>Telefonu yan çevir</div>
+<script>var DATA = {
+"genel": {
+"name": "Genel kültür",
+"desc": "Tarih, sanat, coğrafya",
+"qs": [
+[
+"Dünyanın en büyük okyanusu hangisidir?",
+"Pasifik",
+"Atlas",
+"Hint",
+"Arktik"
+],
+[
+"Mona Lisa tablosunu kim yapmıştır?",
+"Leonardo da Vinci",
+"Michelangelo",
+"Raffaello",
+"Van Gogh"
+],
+[
+"Suç ve Ceza romanının yazarı kimdir?",
+"Dostoyevski",
+"Tolstoy",
+"Çehov",
+"Gogol"
+],
+[
+"Su, deniz seviyesinde kaç derecede kaynar?",
+"100 °C",
+"90 °C",
+"120 °C",
+"80 °C"
+],
+[
+"Dünyada en çok kişinin ana dili olan dil hangisidir?",
+"Mandarin Çincesi",
+"İngilizce",
+"İspanyolca",
+"Hintçe"
+],
+[
+"Işığın boşluktaki hızı yaklaşık kaç km/s'dir?",
+"300.000",
+"30.000",
+"3.000.000",
+"150.000"
+],
+[
+"Antik Olimpiyat Oyunları hangi ülkede başlamıştır?",
+"Yunanistan",
+"İtalya",
+"Mısır",
+"Türkiye"
+],
+[
+"Periyodik tabloda altının simgesi nedir?",
+"Au",
+"Ag",
+"Al",
+"Go"
+],
+[
+"Yetişkin bir insanın vücudunda kaç kemik vardır?",
+"206",
+"186",
+"250",
+"312"
+],
+[
+"Dünyanın en yüksek dağı hangisidir?",
+"Everest",
+"K2",
+"Kilimanjaro",
+"Mont Blanc"
+],
+[
+"Ressam Pablo Picasso hangi ülkelidir?",
+"İspanya",
+"Fransa",
+"İtalya",
+"Portekiz"
+],
+[
+"Satrançta her oyuncunun başlangıçta kaç taşı vardır?",
+"16",
+"12",
+"20",
+"32"
+],
+[
+"Giza piramitleri hangi ülkededir?",
+"Mısır",
+"Irak",
+"Sudan",
+"Ürdün"
+],
+[
+"Hangi gezegen \"Kızıl Gezegen\" olarak bilinir?",
+"Mars",
+"Venüs",
+"Jüpiter",
+"Merkür"
+],
+[
+"En küçük asal sayı hangisidir?",
+"2",
+"1",
+"3",
+"0"
+],
+[
+"İkinci Dünya Savaşı hangi yıl sona ermiştir?",
+"1945",
+"1918",
+"1939",
+"1950"
+],
+[
+"Romeo ve Juliet'in yazarı kimdir?",
+"William Shakespeare",
+"Charles Dickens",
+"Victor Hugo",
+"Goethe"
+],
+[
+"Dünyanın en kalabalık ülkesi hangisidir?",
+"Hindistan",
+"Çin",
+"ABD",
+"Endonezya"
+],
+[
+"İnsan vücudunda kanı pompalayan organ hangisidir?",
+"Kalp",
+"Akciğer",
+"Karaciğer",
+"Böbrek"
+],
+[
+"Dünyanın en büyük sıcak çölü hangisidir?",
+"Sahra",
+"Gobi",
+"Kalahari",
+"Arabistan"
+],
+[
+"Hangi hayvan \"çölün gemisi\" olarak bilinir?",
+"Deve",
+"At",
+"Katır",
+"Eşek"
+],
+[
+"Avustralya'nın başkenti neresidir?",
+"Canberra",
+"Sidney",
+"Melbourne",
+"Perth"
+],
+[
+"Besteci Mozart hangi ülkelidir?",
+"Avusturya",
+"Almanya",
+"İtalya",
+"Macaristan"
+],
+[
+"Rönesans hareketi hangi ülkede başlamıştır?",
+"İtalya",
+"Fransa",
+"İngiltere",
+"İspanya"
+],
+[
+"Gökkuşağında kaç renk vardır?",
+"7",
+"5",
+"6",
+"8"
+],
+[
+"Titanik gemisi hangi yıl batmıştır?",
+"1912",
+"1898",
+"1925",
+"1905"
+],
+[
+"Japonya'nın para birimi nedir?",
+"Yen",
+"Yuan",
+"Won",
+"Ringgit"
+],
+[
+"Kolezyum hangi şehirdedir?",
+"Roma",
+"Atina",
+"Milano",
+"Napoli"
+],
+[
+"Dünyanın en derin okyanus çukuru hangisidir?",
+"Mariana Çukuru",
+"Puerto Riko Çukuru",
+"Java Çukuru",
+"Tonga Çukuru"
+],
+[
+"Oda sıcaklığında sıvı halde bulunan metal hangisidir?",
+"Cıva",
+"Kurşun",
+"Çinko",
+"Kalay"
+],
+[
+"Don Kişot romanının yazarı kimdir?",
+"Cervantes",
+"Dante",
+"Balzac",
+"Kafka"
+],
+[
+"Afrika'nın en yüksek dağı hangisidir?",
+"Kilimanjaro",
+"Kenya Dağı",
+"Atlas Dağları",
+"Elgon Dağı"
+],
+[
+"Brezilya'nın resmî dili nedir?",
+"Portekizce",
+"İspanyolca",
+"İngilizce",
+"Fransızca"
+],
+[
+"Kanada'nın başkenti neresidir?",
+"Ottawa",
+"Toronto",
+"Montreal",
+"Vancouver"
+],
+[
+"Eyfel Kulesi hangi şehirdedir?",
+"Paris",
+"Lyon",
+"Brüksel",
+"Roma"
+],
+[
+"Özgürlük Heykeli hangi ülkededir?",
+"ABD",
+"Fransa",
+"İngiltere",
+"Kanada"
+],
+[
+"Besteci Beethoven hangi ülkelidir?",
+"Almanya",
+"Avusturya",
+"Fransa",
+"Macaristan"
+],
+[
+"Yıldızlı Gece tablosunun ressamı kimdir?",
+"Van Gogh",
+"Monet",
+"Salvador Dalí",
+"Cézanne"
+],
+[
+"Sefiller romanının yazarı kimdir?",
+"Victor Hugo",
+"Balzac",
+"Flaubert",
+"Zola"
+],
+[
+"İlyada destanının yazarı kabul edilen kişi kimdir?",
+"Homeros",
+"Sofokles",
+"Hesiodos",
+"Aristoteles"
+],
+[
+"Dünyanın en küçük kıtası hangisidir?",
+"Avustralya (Okyanusya)",
+"Avrupa",
+"Antarktika",
+"Güney Amerika"
+],
+[
+"Dünyanın en derin gölü hangisidir?",
+"Baykal",
+"Tanganika",
+"Victoria",
+"Superior"
+],
+[
+"Dünyanın yüzölçümü en küçük ülkesi hangisidir?",
+"Vatikan",
+"Monako",
+"San Marino",
+"Lihtenştayn"
+],
+[
+"Kuzey Yarımküre'de yılın en uzun günü hangi tarihe denk gelir?",
+"21 Haziran",
+"21 Mart",
+"23 Eylül",
+"21 Aralık"
+],
+[
+"Olimpiyat bayrağında kaç halka vardır?",
+"5",
+"4",
+"6",
+"7"
+],
+[
+"Modern Olimpiyat Oyunları ilk kez hangi yıl yapılmıştır?",
+"1896",
+"1900",
+"1912",
+"1924"
+],
+[
+"Voleybolda sahada bir takımda kaç oyuncu bulunur?",
+"6",
+"5",
+"7",
+"8"
+],
+[
+"İlk FIFA Dünya Kupası 1930'da hangi ülkede yapılmıştır?",
+"Uruguay",
+"Brezilya",
+"İtalya",
+"Arjantin"
+],
+[
+"Yüzme sporuyla 23 olimpiyat altını kazanan sporcu kimdir?",
+"Michael Phelps",
+"Ian Thorpe",
+"Mark Spitz",
+"Ryan Lochte"
+],
+[
+"Tenis'te dört büyük turnuvaya ne ad verilir?",
+"Grand Slam",
+"Masters",
+"Open Serisi",
+"Davis Kupası"
+],
+[
+"Kâğıdı ilk icat eden uygarlık hangisidir?",
+"Çin",
+"Mısır",
+"Yunan",
+"Roma"
+],
+[
+"Avrupa'da hareketli harfli matbaayı geliştiren kişi kimdir?",
+"Gutenberg",
+"Galileo",
+"Da Vinci",
+"Newton"
+],
+[
+"Amerika kıtasına 1492'de ulaşan denizci kimdir?",
+"Kristof Kolomb",
+"Magellan",
+"Vasco da Gama",
+"Marco Polo"
+],
+[
+"Fransız Devrimi hangi yıl başlamıştır?",
+"1789",
+"1776",
+"1815",
+"1848"
+],
+[
+"Berlin Duvarı hangi yıl yıkılmıştır?",
+"1989",
+"1961",
+"1979",
+"1991"
+],
+[
+"Birleşmiş Milletler hangi yıl kurulmuştur?",
+"1945",
+"1919",
+"1939",
+"1950"
+],
+[
+"Birinci Dünya Savaşı hangi yıl başlamıştır?",
+"1914",
+"1905",
+"1910",
+"1918"
+],
+[
+"Napolyon'un öldüğü sürgün adası hangisidir?",
+"Saint Helena",
+"Elba",
+"Korsika",
+"Malta"
+],
+[
+"Büyük İskender hangi krallığın hükümdarıydı?",
+"Makedonya",
+"Roma",
+"Pers",
+"Mısır"
+],
+[
+"Roma İmparatorluğu'nun ilk imparatoru kimdir?",
+"Augustus",
+"Jül Sezar",
+"Neron",
+"Trajan"
+],
+[
+"Anne Frank'in günlüğünü yazdığı saklanma yeri hangi şehirdedir?",
+"Amsterdam",
+"Berlin",
+"Paris",
+"Prag"
+],
+[
+"Mısır'ın başkenti neresidir?",
+"Kahire",
+"İskenderiye",
+"Luksor",
+"Asvan"
+],
+[
+"Güney Kore'nin başkenti neresidir?",
+"Seul",
+"Busan",
+"Pekin",
+"Tokyo"
+],
+[
+"Tac Mahal hangi şehirdedir?",
+"Agra",
+"Yeni Delhi",
+"Mumbai",
+"Jaipur"
+],
+[
+"Eğik Pisa Kulesi hangi ülkededir?",
+"İtalya",
+"İspanya",
+"Fransa",
+"Yunanistan"
+],
+[
+"Sagrada Família Bazilikası'nın mimarı kimdir?",
+"Antoni Gaudí",
+"Salvador Dalí",
+"Picasso",
+"Joan Miró"
+],
+[
+"\"Doğan Güneşin Ülkesi\" olarak bilinen ülke hangisidir?",
+"Japonya",
+"Çin",
+"Güney Kore",
+"Tayland"
+],
+[
+"Kangurular doğal olarak hangi kıtada yaşar?",
+"Avustralya",
+"Afrika",
+"Güney Amerika",
+"Asya"
+],
+[
+"Dev panda hangi ülkenin simgesi sayılır?",
+"Çin",
+"Japonya",
+"Hindistan",
+"Vietnam"
+],
+[
+"Kutup ayıları doğal olarak hangi bölgede yaşar?",
+"Kuzey Kutbu (Arktik)",
+"Antarktika",
+"Sahra",
+"Amazon"
+],
+[
+"Karada en hızlı koşan hayvan hangisidir?",
+"Çita",
+"Aslan",
+"Antilop",
+"At"
+],
+[
+"Karada yaşayan en büyük hayvan hangisidir?",
+"Afrika fili",
+"Zürafa",
+"Gergedan",
+"Su aygırı"
+],
+[
+"Ahtapotun kaç kolu vardır?",
+"8",
+"6",
+"10",
+"12"
+],
+[
+"Yetişkin bir insanda normalde kaç diş bulunur?",
+"32",
+"28",
+"30",
+"36"
+],
+[
+"Piyanonun standart olarak kaç tuşu vardır?",
+"88",
+"76",
+"61",
+"100"
+],
+[
+"Klasik gitarın standart olarak kaç teli vardır?",
+"6",
+"4",
+"5",
+"8"
+],
+[
+"RGB renk modelindeki \"G\" hangi rengi ifade eder?",
+"Yeşil",
+"Gri",
+"Altın",
+"Gül"
+],
+[
+"Dünyanın en pahalı baharatı olarak bilinen hangisidir?",
+"Safran",
+"Vanilya",
+"Tarçın",
+"Karabiber"
+],
+[
+"Suşi hangi ülke mutfağına aittir?",
+"Japonya",
+"Çin",
+"Kore",
+"Tayland"
+],
+[
+"Pizza hangi İtalyan şehriyle özdeşleşmiştir?",
+"Napoli",
+"Milano",
+"Torino",
+"Venedik"
+],
+[
+"Kahvenin anavatanı olarak kabul edilen ülke hangisidir?",
+"Etiyopya",
+"Brezilya",
+"Kolombiya",
+"Vietnam"
+],
+[
+"Euro banknot ve madeni paraları hangi yıl dolaşıma girmiştir?",
+"2002",
+"1999",
+"1995",
+"2004"
+],
+[
+"Üç Silahşörler romanının yazarı kimdir?",
+"Alexandre Dumas",
+"Jules Verne",
+"Victor Hugo",
+"Stendhal"
+],
+[
+"Seksen Günde Devri Alem romanının yazarı kimdir?",
+"Jules Verne",
+"H. G. Wells",
+"Dumas",
+"Dickens"
+],
+[
+"Harry Potter serisinin yazarı kimdir?",
+"J. K. Rowling",
+"Tolkien",
+"C. S. Lewis",
+"Roald Dahl"
+],
+[
+"Yüzüklerin Efendisi'nin yazarı kimdir?",
+"J. R. R. Tolkien",
+"George Martin",
+"C. S. Lewis",
+"Terry Pratchett"
+],
+[
+"Nobel Barış Ödülü hangi şehirde verilir?",
+"Oslo",
+"Stockholm",
+"Cenevre",
+"Lahey"
+],
+[
+"Nobel ödüllerini vasiyetiyle kuran kişi kimdir?",
+"Alfred Nobel",
+"Albert Einstein",
+"Henri Dunant",
+"Marie Curie"
+],
+[
+"Mısır piramitlerinin bulunduğu çöl hangisidir?",
+"Sahra",
+"Gobi",
+"Kalahari",
+"Atacama"
+],
+[
+"Dünyanın en uzun dağ silsilesi hangisidir?",
+"And Dağları",
+"Himalayalar",
+"Alpler",
+"Kayalık Dağlar"
+],
+[
+"Şili hangi kıtadadır?",
+"Güney Amerika",
+"Kuzey Amerika",
+"Afrika",
+"Avrupa"
+],
+[
+"Venedik hangi ülkededir?",
+"İtalya",
+"Fransa",
+"Yunanistan",
+"Hırvatistan"
+],
+[
+"Dünyanın en büyük adası hangisidir?",
+"Grönland",
+"Madagaskar",
+"Borneo",
+"Yeni Gine"
+],
+[
+"İspanya'nın para birimi nedir?",
+"Euro",
+"Peseta",
+"Frank",
+"Sterlin"
+],
+[
+"Hangi ülkenin bayrağında çok bilinen bir akçaağaç yaprağı vardır?",
+"Kanada",
+"Avustralya",
+"İsveç",
+"Norveç"
+],
+[
+"Mona Lisa hangi müzededir?",
+"Louvre",
+"Prado",
+"Uffizi",
+"British Museum"
+],
+[
+"Hangi müzik aleti yaylı bir çalgıdır?",
+"Keman",
+"Flüt",
+"Klarnet",
+"Trompet"
+],
+[
+"Piramitler ve Sfenks hangi uygarlığa aittir?",
+"Eski Mısır",
+"Roma",
+"Maya",
+"Sümer"
+],
+[
+"Maya uygarlığı hangi kıtada kurulmuştu?",
+"Orta Amerika",
+"Asya",
+"Afrika",
+"Avrupa"
+],
+[
+"Facebook'un kurucusu kimdir?",
+"Mark Zuckerberg",
+"Jack Dorsey",
+"Elon Musk",
+"Larry Page"
+],
+[
+"Hangi gezegenin halkaları en belirgindir?",
+"Satürn",
+"Mars",
+"Merkür",
+"Venüs"
+],
+[
+"Bir futbol maçı normalde kaç dakika sürer (uzatmasız)?",
+"90",
+"80",
+"100",
+"120"
+],
+[
+"Rubik küpünün her yüzünde kaç kare bulunur (3x3)?",
+"9",
+"6",
+"12",
+"16"
+],
+[
+"Hangi hayvan memeli olmasına rağmen yumurtlar?",
+"Ornitorenk",
+"Yarasa",
+"Yunus",
+"Kanguru"
+],
+[
+"Mısır hiyerogliflerinin çözülmesini sağlayan taşın adı nedir?",
+"Rosetta Taşı",
+"Hammurabi Steli",
+"Kızıl Taş",
+"Mavi Taş"
+],
+[
+"Dünyanın en büyük gölü olarak sık anılan Hazar'ın kıyısı olmayan ülke hangisidir?",
+"Türkiye",
+"Rusya",
+"Kazakistan",
+"İran"
+]
+]
+},
+"turkiye": {
+"name": "Türkiye",
+"desc": "Tarih, coğrafya, kültür",
+"qs": [
+[
+"Türkiye Cumhuriyeti hangi yıl kurulmuştur?",
+"1923",
+"1920",
+"1919",
+"1938"
+],
+[
+"Türkiye'nin en uzun nehri hangisidir?",
+"Kızılırmak",
+"Fırat",
+"Sakarya",
+"Yeşilırmak"
+],
+[
+"Türkiye'nin en büyük gölü hangisidir?",
+"Van Gölü",
+"Tuz Gölü",
+"Beyşehir Gölü",
+"Eğirdir Gölü"
+],
+[
+"Türkiye'nin en yüksek dağı hangisidir?",
+"Ağrı Dağı",
+"Erciyes",
+"Uludağ",
+"Kaçkar"
+],
+[
+"İstanbul hangi yıl fethedilmiştir?",
+"1453",
+"1071",
+"1299",
+"1517"
+],
+[
+"Malazgirt Savaşı hangi yıl yapılmıştır?",
+"1071",
+"1176",
+"1299",
+"1389"
+],
+[
+"Mimar Sinan'ın Edirne'deki ustalık eseri hangisidir?",
+"Selimiye Camii",
+"Süleymaniye Camii",
+"Sultanahmet Camii",
+"Şehzade Camii"
+],
+[
+"Çanakkale Deniz Zaferi hangi tarihte kazanılmıştır?",
+"18 Mart 1915",
+"30 Ağustos 1922",
+"23 Nisan 1920",
+"29 Ekim 1923"
+],
+[
+"İstanbul'un plaka kodu kaçtır?",
+"34",
+"06",
+"35",
+"16"
+],
+[
+"Peri bacalarıyla ünlü Kapadokya bölgesi ağırlıklı olarak hangi ildedir?",
+"Nevşehir",
+"Konya",
+"Sivas",
+"Malatya"
+],
+[
+"Pamukkale travertenleri hangi ildedir?",
+"Denizli",
+"Muğla",
+"Aydın",
+"Burdur"
+],
+[
+"Harf Devrimi (yeni Türk harfleri) hangi yıl yapılmıştır?",
+"1928",
+"1923",
+"1934",
+"1938"
+],
+[
+"Nemrut Dağı'ndaki dev heykeller hangi ildedir?",
+"Adıyaman",
+"Van",
+"Tunceli",
+"Elazığ"
+],
+[
+"Türkiye kaç coğrafi bölgeye ayrılır?",
+"7",
+"5",
+"8",
+"9"
+],
+[
+"Efes Antik Kenti hangi ildedir?",
+"İzmir",
+"Antalya",
+"Aydın",
+"Manisa"
+],
+[
+"Siirt hangi coğrafi bölgededir?",
+"Güneydoğu Anadolu",
+"Doğu Anadolu",
+"Akdeniz",
+"İç Anadolu"
+],
+[
+"Boğaziçi Köprüsü hangi yıl hizmete açılmıştır?",
+"1973",
+"1953",
+"1988",
+"1999"
+],
+[
+"TBMM hangi tarihte açılmıştır?",
+"23 Nisan 1920",
+"29 Ekim 1923",
+"19 Mayıs 1919",
+"30 Ağustos 1922"
+],
+[
+"2005'te Türk lirasından kaç sıfır atılmıştır?",
+"6",
+"3",
+"4",
+"9"
+],
+[
+"Türkiye kaç tarafından denizlerle çevrilidir?",
+"3",
+"2",
+"4",
+"1"
+],
+[
+"Nasreddin Hoca'nın mezarı hangi ilçededir?",
+"Akşehir",
+"Sivrihisar",
+"Beypazarı",
+"Ereğli"
+],
+[
+"Mevlana'nın türbesi hangi şehirdedir?",
+"Konya",
+"Kayseri",
+"Ankara",
+"Sivas"
+],
+[
+"Çay yetiştiriciliğinin merkezi hangi ildir?",
+"Rize",
+"Trabzon",
+"Ordu",
+"Giresun"
+],
+[
+"Türkiye'nin ilk Nobel ödüllü ismi kimdir?",
+"Orhan Pamuk",
+"Aziz Sancar",
+"Yaşar Kemal",
+"Nazım Hikmet"
+],
+[
+"Aşağıdaki kulüplerden hangisi en eski kuruluş yılına sahiptir?",
+"Beşiktaş (1903)",
+"Galatasaray (1905)",
+"Fenerbahçe (1907)",
+"Trabzonspor (1967)"
+],
+[
+"Türkiye hangi yıl NATO'ya katılmıştır?",
+"1952",
+"1949",
+"1961",
+"1974"
+],
+[
+"Hasankeyf hangi ilimizdedir?",
+"Batman",
+"Mardin",
+"Diyarbakır",
+"Şırnak"
+],
+[
+"Anadolu Selçuklu Devleti'nin başkenti olarak bilinen şehir hangisidir?",
+"Konya",
+"Bursa",
+"Edirne",
+"Sivas"
+],
+[
+"Osmanlı Devleti'nin kurucusu kimdir?",
+"Osman Bey",
+"Orhan Bey",
+"Ertuğrul Gazi",
+"Yıldırım Bayezid"
+],
+[
+"Türkiye'nin başkenti neresidir?",
+"Ankara",
+"İstanbul",
+"İzmir",
+"Bursa"
+],
+[
+"Atatürk hangi şehirde doğmuştur?",
+"Selanik",
+"İstanbul",
+"Manastır",
+"Üsküp"
+],
+[
+"Atatürk hangi tarihte vefat etmiştir?",
+"10 Kasım 1938",
+"19 Mayıs 1938",
+"29 Ekim 1938",
+"10 Aralık 1938"
+],
+[
+"Kurtuluş Savaşı'nın başlangıcı sayılan Samsun'a çıkış tarihi nedir?",
+"19 Mayıs 1919",
+"23 Nisan 1920",
+"30 Ağustos 1922",
+"29 Ekim 1923"
+],
+[
+"Başkomutanlık Meydan Muharebesi'nde kazanılan zafer hangi tarihte kutlanır?",
+"30 Ağustos",
+"29 Ekim",
+"23 Nisan",
+"19 Mayıs"
+],
+[
+"Sakarya Meydan Muharebesi hangi yıl yapılmıştır?",
+"1921",
+"1920",
+"1922",
+"1919"
+],
+[
+"Lozan Barış Antlaşması hangi yıl imzalanmıştır?",
+"1923",
+"1920",
+"1921",
+"1925"
+],
+[
+"İstiklal Marşı'nın şairi kimdir?",
+"Mehmet Akif Ersoy",
+"Ziya Gökalp",
+"Namık Kemal",
+"Yahya Kemal"
+],
+[
+"İstiklal Marşı hangi tarihte kabul edilmiştir?",
+"12 Mart 1921",
+"23 Nisan 1920",
+"29 Ekim 1923",
+"30 Ağustos 1922"
+],
+[
+"Türk kadınlarına milletvekili seçme ve seçilme hakkı hangi yıl verilmiştir?",
+"1934",
+"1923",
+"1930",
+"1946"
+],
+[
+"Soyadı Kanunu hangi yıl çıkarılmıştır?",
+"1934",
+"1928",
+"1930",
+"1938"
+],
+[
+"Kanuni Sultan Süleyman Osmanlı'nın kaçıncı padişahıdır?",
+"10.",
+"7.",
+"9.",
+"12."
+],
+[
+"Fatih Sultan Mehmet İstanbul'u fethettiğinde yaklaşık kaç yaşındaydı?",
+"21",
+"18",
+"25",
+"30"
+],
+[
+"Çaldıran Savaşı Osmanlı ile hangi devlet arasında yapılmıştır?",
+"Safeviler",
+"Memlükler",
+"Venedik",
+"Macaristan"
+],
+[
+"Preveze Deniz Savaşı'nda Osmanlı donanmasını kim komuta etmiştir?",
+"Barbaros Hayreddin Paşa",
+"Turgut Reis",
+"Piri Reis",
+"Kılıç Ali Paşa"
+],
+[
+"Mohaç Savaşı hangi yıl yapılmıştır?",
+"1526",
+"1453",
+"1517",
+"1683"
+],
+[
+"Mimar Sinan'ın kalfalık eseri hangisidir?",
+"Süleymaniye Camii",
+"Şehzade Camii",
+"Selimiye Camii",
+"Sultanahmet Camii"
+],
+[
+"Sultanahmet (Mavi) Camii'nin mimarı kimdir?",
+"Sedefkâr Mehmed Ağa",
+"Mimar Sinan",
+"Mimar Kemaleddin",
+"Vedat Tek"
+],
+[
+"Ayasofya'yı yaptıran Bizans imparatoru kimdir?",
+"Justinianus",
+"Konstantin",
+"Theodosius",
+"Herakleios"
+],
+[
+"Dolmabahçe Sarayı'nı hangi padişah yaptırmıştır?",
+"Abdülmecid",
+"Fatih Sultan Mehmet",
+"Kanuni",
+"Abdülhamid II"
+],
+[
+"Galata Kulesi hangi ilçede bulunur?",
+"Beyoğlu",
+"Fatih",
+"Üsküdar",
+"Beşiktaş"
+],
+[
+"Sümela Manastırı hangi ildedir?",
+"Trabzon",
+"Rize",
+"Artvin",
+"Giresun"
+],
+[
+"Ani Harabeleri hangi ildedir?",
+"Kars",
+"Ağrı",
+"Erzurum",
+"Van"
+],
+[
+"Dünyanın bilinen en eski tapınak merkezlerinden Göbeklitepe hangi ildedir?",
+"Şanlıurfa",
+"Mardin",
+"Gaziantep",
+"Adıyaman"
+],
+[
+"Truva Antik Kenti hangi ildedir?",
+"Çanakkale",
+"Balıkesir",
+"İzmir",
+"Edirne"
+],
+[
+"Zeugma Mozaik Müzesi hangi ildedir?",
+"Gaziantep",
+"Hatay",
+"Osmaniye",
+"Adana"
+],
+[
+"Safranbolu hangi ilimize bağlıdır?",
+"Karabük",
+"Bartın",
+"Zonguldak",
+"Bolu"
+],
+[
+"Divriği Ulu Camii ve Darüşşifası hangi ildedir?",
+"Sivas",
+"Erzincan",
+"Malatya",
+"Tokat"
+],
+[
+"Hitit başkenti Hattuşa hangi ildedir?",
+"Çorum",
+"Yozgat",
+"Kırıkkale",
+"Çankırı"
+],
+[
+"Türkiye'nin nüfusça en kalabalık ikinci ili hangisidir?",
+"Ankara",
+"İzmir",
+"Bursa",
+"Antalya"
+],
+[
+"Türkiye'nin yüzölçümü en büyük ili hangisidir?",
+"Konya",
+"Sivas",
+"Erzurum",
+"Van"
+],
+[
+"Türkiye'nin en büyük adası hangisidir?",
+"Gökçeada",
+"Bozcaada",
+"Marmara Adası",
+"Büyükada"
+],
+[
+"Keban ve Atatürk barajları hangi nehir üzerindedir?",
+"Fırat",
+"Dicle",
+"Kızılırmak",
+"Sakarya"
+],
+[
+"Siirt'in coğrafi işaretli ünlü yemeği hangisidir?",
+"Büryan",
+"İskender",
+"Mantı",
+"Kuru fasulye"
+],
+[
+"Siirt'in plaka kodu kaçtır?",
+"56",
+"21",
+"47",
+"72"
+],
+[
+"Antalya'nın plaka kodu kaçtır?",
+"07",
+"01",
+"33",
+"48"
+],
+[
+"Bursa'nın plaka kodu kaçtır?",
+"16",
+"06",
+"26",
+"35"
+],
+[
+"Trabzon'un plaka kodu kaçtır?",
+"61",
+"53",
+"25",
+"28"
+],
+[
+"Türk Kahvesi hangi yıl UNESCO Somut Olmayan Kültürel Miras listesine girmiştir?",
+"2013",
+"2008",
+"2010",
+"2016"
+],
+[
+"Mevlevi Sema Törenleri hangi yıl UNESCO listesine alınmıştır?",
+"2008",
+"2003",
+"2013",
+"2016"
+],
+[
+"İnce Memed romanının yazarı kimdir?",
+"Yaşar Kemal",
+"Orhan Kemal",
+"Kemal Tahir",
+"Sait Faik"
+],
+[
+"Orhan Pamuk hangi yıl Nobel Edebiyat Ödülü'nü almıştır?",
+"2006",
+"2001",
+"2010",
+"2015"
+],
+[
+"Aziz Sancar hangi alanda Nobel Ödülü almıştır?",
+"Kimya",
+"Fizik",
+"Tıp",
+"Edebiyat"
+],
+[
+"Kürk Mantolu Madonna romanının yazarı kimdir?",
+"Sabahattin Ali",
+"Oğuz Atay",
+"Peyami Safa",
+"Halide Edib"
+],
+[
+"Çalıkuşu romanının yazarı kimdir?",
+"Reşat Nuri Güntekin",
+"Halide Edib Adıvar",
+"Yakup Kadri",
+"Refik Halit"
+],
+[
+"Tutunamayanlar romanının yazarı kimdir?",
+"Oğuz Atay",
+"Yusuf Atılgan",
+"Ahmet Hamdi Tanpınar",
+"Orhan Pamuk"
+],
+[
+"Togg otomobili hangi ilde üretilmektedir?",
+"Bursa",
+"Kocaeli",
+"Sakarya",
+"İzmir"
+],
+[
+"Marmaray hangi yıl hizmete açılmıştır?",
+"2013",
+"2009",
+"2016",
+"2019"
+],
+[
+"1915 Çanakkale Köprüsü hangi yıl trafiğe açılmıştır?",
+"2022",
+"2018",
+"2016",
+"2020"
+],
+[
+"Osmangazi Köprüsü hangi körfezi geçer?",
+"İzmit Körfezi",
+"İstanbul Boğazı",
+"Çanakkale Boğazı",
+"Haliç"
+],
+[
+"İstanbul Havalimanı ilk olarak hangi yıl hizmete açılmıştır?",
+"2018",
+"2015",
+"2012",
+"2020"
+],
+[
+"KAAN projesi neyi ifade eder?",
+"Milli savaş uçağı",
+"İnsansız deniz aracı",
+"Helikopter",
+"Denizaltı"
+],
+[
+"Bayraktar TB2 hangi şirket tarafından üretilir?",
+"Baykar",
+"Aselsan",
+"Roketsan",
+"Otokar"
+],
+[
+"Türkiye'nin ilk astronotu kimdir?",
+"Alper Gezeravcı",
+"Tuva Atasever",
+"Cengiz Gezeravcı",
+"Atilla Gezeravcı"
+],
+[
+"Türkiye hangi üründe dünyanın en büyük üreticisidir?",
+"Fındık",
+"Kahve",
+"Muz",
+"Kakao"
+],
+[
+"Gaziantep hangi ürünüyle ünlüdür?",
+"Antep fıstığı",
+"Çay",
+"Fındık",
+"Portakal"
+],
+[
+"Malatya hangi meyvesiyle ünlüdür?",
+"Kayısı",
+"Elma",
+"Zeytin",
+"Portakal"
+],
+[
+"Isparta hangi ürünüyle bilinir?",
+"Gül",
+"Çay",
+"Pamuk",
+"Fındık"
+],
+[
+"Çini ve porselen ile ünlü Anadolu şehri hangisidir?",
+"Kütahya",
+"Eskişehir",
+"Afyon",
+"Uşak"
+],
+[
+"Horon hangi bölgenin halk oyunudur?",
+"Karadeniz",
+"Ege",
+"Akdeniz",
+"İç Anadolu"
+],
+[
+"Zeybek oyunu hangi bölgeyle özdeşleşmiştir?",
+"Ege",
+"Karadeniz",
+"Marmara",
+"Doğu Anadolu"
+],
+[
+"Anıtkabir hangi şehirdedir?",
+"Ankara",
+"İstanbul",
+"İzmir",
+"Samsun"
+],
+[
+"Türk lirası simgesi hangi yıl kabul edilmiştir?",
+"2012",
+"2005",
+"2009",
+"2016"
+],
+[
+"TBMM'nin ilk Meclis Başkanı kimdir?",
+"Mustafa Kemal Atatürk",
+"İsmet İnönü",
+"Fevzi Çakmak",
+"Kazım Karabekir"
+],
+[
+"Hacı Bayram Veli Camii hangi şehirdedir?",
+"Ankara",
+"Bursa",
+"Konya",
+"Kayseri"
+],
+[
+"Ulu Camii ve yeşil türbesiyle bilinen eski Osmanlı başkenti hangisidir?",
+"Bursa",
+"Edirne",
+"Konya",
+"İznik"
+],
+[
+"Lale Devri hangi padişah döneminde yaşanmıştır?",
+"III. Ahmed",
+"Kanuni",
+"IV. Murad",
+"II. Mahmud"
+],
+[
+"Tanzimat Fermanı hangi yıl ilan edilmiştir?",
+"1839",
+"1856",
+"1876",
+"1908"
+],
+[
+"Birinci Meşrutiyet hangi yıl ilan edilmiştir?",
+"1876",
+"1908",
+"1839",
+"1923"
+],
+[
+"Türkiye'de Cumhuriyet hangi tarihte ilan edilmiştir?",
+"29 Ekim 1923",
+"23 Nisan 1920",
+"19 Mayıs 1919",
+"30 Ağustos 1922"
+],
+[
+"Atatürk'ün Çanakkale Savaşları'nda komuta ettiği ünlü cephe hangisidir?",
+"Conkbayırı",
+"Kerbela",
+"Sarıkamış",
+"Dumlupınar"
+],
+[
+"Çanakkale Şehitler Abidesi hangi yarımadadadır?",
+"Gelibolu",
+"Karaburun",
+"Datça",
+"Biga"
+],
+[
+"Bilinen ilk yazılı barış antlaşması olan Kadeş Antlaşması hangi iki devlet arasında yapılmıştır?",
+"Mısır ve Hitit",
+"Mısır ve Asur",
+"Hitit ve Frig",
+"Lidya ve Pers"
+]
+]
+},
+"bilim": {
+"name": "Bilim ve teknoloji",
+"desc": "Fen, uzay, bilgisayar",
+"qs": [
+[
+"DNA'nın açılımı nedir?",
+"Deoksiribonükleik asit",
+"Dinitro asit",
+"Diriboz nükleik asit",
+"Dehidrojen asit"
+],
+[
+"İnsan hücresinde kaç kromozom bulunur?",
+"46",
+"23",
+"48",
+"44"
+],
+[
+"Bitkiler fotosentezde hangi gazı kullanır?",
+"Karbondioksit",
+"Oksijen",
+"Azot",
+"Hidrojen"
+],
+[
+"Evrenin yaşı yaklaşık ne kadardır?",
+"13,8 milyar yıl",
+"4,5 milyar yıl",
+"100 milyon yıl",
+"50 milyar yıl"
+],
+[
+"Güneş Sistemi'nin en küçük gezegeni hangisidir?",
+"Merkür",
+"Mars",
+"Venüs",
+"Neptün"
+],
+[
+"Güneş Sistemi'nin en büyük gezegeni hangisidir?",
+"Jüpiter",
+"Satürn",
+"Neptün",
+"Uranüs"
+],
+[
+"Ay'a ilk ayak basan insan kimdir?",
+"Neil Armstrong",
+"Buzz Aldrin",
+"Yuri Gagarin",
+"John Glenn"
+],
+[
+"World Wide Web'i (WWW) kim geliştirmiştir?",
+"Tim Berners-Lee",
+"Bill Gates",
+"Steve Jobs",
+"Linus Torvalds"
+],
+[
+"CPU kısaltması neyi ifade eder?",
+"Merkezi işlem birimi",
+"Bellek birimi",
+"Ekran kartı",
+"Güç kaynağı"
+],
+[
+"İkili (binary) sistemde hangi rakamlar kullanılır?",
+"0 ve 1",
+"1 ve 2",
+"0 ve 9",
+"1 ve 10"
+],
+[
+"Python nedir?",
+"Bir programlama dili",
+"Bir işletim sistemi",
+"Bir veritabanı",
+"Bir web tarayıcısı"
+],
+[
+"İlk yapay uydu olan Sputnik 1 hangi yıl fırlatılmıştır?",
+"1957",
+"1969",
+"1945",
+"1981"
+],
+[
+"Dünya atmosferinin en büyük bölümünü hangi gaz oluşturur?",
+"Azot",
+"Oksijen",
+"Karbondioksit",
+"Argon"
+],
+[
+"Atom çekirdeğinde hangi parçacıklar bulunur?",
+"Proton ve nötron",
+"Elektron ve proton",
+"Yalnızca elektron",
+"Foton ve nötron"
+],
+[
+"Suyun kimyasal formülü nedir?",
+"H₂O",
+"CO₂",
+"O₂",
+"NaCl"
+],
+[
+"Işık yılı neyin birimidir?",
+"Mesafe",
+"Zaman",
+"Hız",
+"Kütle"
+],
+[
+"Penisilini kim keşfetmiştir?",
+"Alexander Fleming",
+"Louis Pasteur",
+"Marie Curie",
+"Robert Koch"
+],
+[
+"Evrensel çekim yasasıyla ünlü bilim insanı kimdir?",
+"Isaac Newton",
+"Galileo",
+"Nikola Tesla",
+"Kepler"
+],
+[
+"Bir byte kaç bitten oluşur?",
+"8",
+"4",
+"16",
+"10"
+],
+[
+"Hangi vitamin güneş ışığıyla ciltte üretilir?",
+"D vitamini",
+"C vitamini",
+"A vitamini",
+"B12 vitamini"
+],
+[
+"Elektrik akımının birimi nedir?",
+"Amper",
+"Volt",
+"Watt",
+"Ohm"
+],
+[
+"Genel görelilik kuramını kim ortaya atmıştır?",
+"Albert Einstein",
+"Max Planck",
+"Niels Bohr",
+"Stephen Hawking"
+],
+[
+"Doğada bulunan en sert madde hangisidir?",
+"Elmas",
+"Altın",
+"Demir",
+"Kuvars"
+],
+[
+"İnsan vücudunun en büyük organı hangisidir?",
+"Deri",
+"Karaciğer",
+"Akciğer",
+"Bağırsak"
+],
+[
+"Yapay zekâda \"GPT\" kısaltmasındaki \"T\" neyi ifade eder?",
+"Transformer",
+"Terminal",
+"Token",
+"Tensor"
+],
+[
+"NASA'nın 2021'de Mars'a indirdiği gezgin aracın adı nedir?",
+"Perseverance",
+"Voyager",
+"Cassini",
+"Pioneer"
+],
+[
+"Ses boşlukta yayılır mı?",
+"Hayır",
+"Evet, ışıktan hızlı",
+"Evet, yavaş",
+"Yalnızca uzayda"
+],
+[
+"Bluetooth adı hangi Viking kralından gelir?",
+"Harald Mavidiş",
+"Eric Kızıl",
+"Ragnar",
+"Olaf"
+],
+[
+"Tarihin ilk bilgisayar programcısı sayılan kişi kimdir?",
+"Ada Lovelace",
+"Grace Hopper",
+"Alan Turing",
+"Marie Curie"
+],
+[
+"James Webb Uzay Teleskobu ağırlıklı olarak hangi ışıkta gözlem yapar?",
+"Kızılötesi",
+"Morötesi",
+"X ışını",
+"Gama ışını"
+],
+[
+"Güneş ışığı Dünya'ya yaklaşık ne kadar sürede ulaşır?",
+"8 dakika",
+"8 saniye",
+"1 saat",
+"1 gün"
+],
+[
+"Ay, Dünya etrafındaki bir turunu yaklaşık kaç günde tamamlar?",
+"27 gün",
+"7 gün",
+"365 gün",
+"90 gün"
+],
+[
+"Güneş'ten sonra Dünya'ya en yakın yıldız hangisidir?",
+"Proxima Centauri",
+"Sirius",
+"Betelgeuse",
+"Vega"
+],
+[
+"Samanyolu hangi türde bir gökadadır?",
+"Sarmal",
+"Eliptik",
+"Düzensiz",
+"Halka"
+],
+[
+"Halley Kuyruklu Yıldızı yaklaşık kaç yılda bir görünür?",
+"76",
+"25",
+"150",
+"300"
+],
+[
+"Güneş'in büyük çoğunluğu hangi elementten oluşur?",
+"Hidrojen",
+"Oksijen",
+"Karbon",
+"Demir"
+],
+[
+"Mars'ın iki uydusu hangileridir?",
+"Phobos ve Deimos",
+"Titan ve Rhea",
+"Io ve Europa",
+"Triton ve Nereid"
+],
+[
+"Uluslararası Uzay İstasyonu (ISS) yaklaşık kaç km yükseklikte döner?",
+"400",
+"40",
+"4.000",
+"36.000"
+],
+[
+"Uzaya çıkan ilk insan Yuri Gagarin hangi yıl uçmuştur?",
+"1961",
+"1957",
+"1969",
+"1965"
+],
+[
+"Hubble Uzay Teleskobu hangi yıl uzaya gönderilmiştir?",
+"1990",
+"1975",
+"2001",
+"1986"
+],
+[
+"Periyodik tabloyu geliştiren Rus kimyager kimdir?",
+"Mendeleyev",
+"Lavoisier",
+"Dalton",
+"Bohr"
+],
+[
+"Periyodik tablodaki 1 numaralı element hangisidir?",
+"Hidrojen",
+"Helyum",
+"Oksijen",
+"Karbon"
+],
+[
+"Sofra tuzunun kimyasal formülü nedir?",
+"NaCl",
+"KCl",
+"CaCO₃",
+"NaOH"
+],
+[
+"Demirin simgesi nedir?",
+"Fe",
+"Fr",
+"De",
+"Ir"
+],
+[
+"Sodyumun simgesi nedir?",
+"Na",
+"S",
+"So",
+"Sd"
+],
+[
+"pH ölçeğinde nötr değer kaçtır?",
+"7",
+"0",
+"10",
+"14"
+],
+[
+"Evrende en bol bulunan element hangisidir?",
+"Hidrojen",
+"Oksijen",
+"Helyum",
+"Karbon"
+],
+[
+"Doğal gazın ana bileşeni hangisidir?",
+"Metan",
+"Etan",
+"Propan",
+"Bütan"
+],
+[
+"Hücrenin \"enerji santrali\" olarak bilinen organeli hangisidir?",
+"Mitokondri",
+"Ribozom",
+"Golgi",
+"Lizozom"
+],
+[
+"Bitki hücresinde olup hayvan hücresinde bulunmayan yapı hangisidir?",
+"Hücre duvarı",
+"Çekirdek",
+"Ribozom",
+"Mitokondri"
+],
+[
+"Kanda oksijen taşıyan protein hangisidir?",
+"Hemoglobin",
+"İnsülin",
+"Kolajen",
+"Keratin"
+],
+[
+"İnsülin hormonunu hangi organ üretir?",
+"Pankreas",
+"Karaciğer",
+"Böbrek",
+"Mide"
+],
+[
+"İnsan vücudundaki en uzun kemik hangisidir?",
+"Uyluk kemiği (femur)",
+"Kaval kemiği",
+"Kol kemiği",
+"Omurga"
+],
+[
+"Hangi vitamin eksikliği iskorbüt hastalığına yol açar?",
+"C vitamini",
+"D vitamini",
+"A vitamini",
+"K vitamini"
+],
+[
+"Çiçek aşısını geliştiren hekim kimdir?",
+"Edward Jenner",
+"Louis Pasteur",
+"Robert Koch",
+"Fleming"
+],
+[
+"DNA'nın çift sarmal yapısını ortaya koyan bilim insanları kimlerdir?",
+"Watson ve Crick",
+"Mendel ve Darwin",
+"Curie ve Becquerel",
+"Hooke ve Newton"
+],
+[
+"Kalıtımın temel kurallarını bezelyeler üzerinde bulan kişi kimdir?",
+"Gregor Mendel",
+"Darwin",
+"Lamarck",
+"Pasteur"
+],
+[
+"Doğal seçilim yoluyla evrim kuramını kim ortaya atmıştır?",
+"Charles Darwin",
+"Mendel",
+"Lamarck",
+"Pasteur"
+],
+[
+"Fotosentez bitki hücresinin hangi organelinde gerçekleşir?",
+"Kloroplast",
+"Mitokondri",
+"Çekirdek",
+"Koful"
+],
+[
+"Görünür ışıkta dalga boyu en kısa renk hangisidir?",
+"Mor",
+"Kırmızı",
+"Yeşil",
+"Sarı"
+],
+[
+"Ses havada yaklaşık kaç m/s hızla yayılır?",
+"343",
+"34",
+"3.430",
+"150"
+],
+[
+"Kuvvetin SI birimi nedir?",
+"Newton",
+"Joule",
+"Watt",
+"Pascal"
+],
+[
+"Enerjinin SI birimi nedir?",
+"Joule",
+"Watt",
+"Newton",
+"Volt"
+],
+[
+"Gücün SI birimi nedir?",
+"Watt",
+"Joule",
+"Amper",
+"Hertz"
+],
+[
+"Frekansın SI birimi nedir?",
+"Hertz",
+"Volt",
+"Tesla",
+"Joule"
+],
+[
+"Basıncın SI birimi nedir?",
+"Pascal",
+"Newton",
+"Metre",
+"Kelvin"
+],
+[
+"Elektrik direncinin birimi nedir?",
+"Ohm",
+"Volt",
+"Amper",
+"Farad"
+],
+[
+"E = mc² formülündeki \"c\" neyi ifade eder?",
+"Işık hızı",
+"Ses hızı",
+"Kütle",
+"Sıcaklık"
+],
+[
+"Mutlak sıfır sıcaklığı kaç °C'dir?",
+"-273,15",
+"-100",
+"0",
+"-459"
+],
+[
+"Dünya yüzeyinde yerçekimi ivmesi yaklaşık kaç m/s²'dir?",
+"9,8",
+"1,6",
+"3,7",
+"24"
+],
+[
+"Maddenin dördüncü hali olarak bilinen hâl hangisidir?",
+"Plazma",
+"Gaz",
+"Sıvı",
+"Katı"
+],
+[
+"Su hangi sıcaklıkta en yoğundur?",
+"4 °C",
+"0 °C",
+"10 °C",
+"100 °C"
+],
+[
+"Telefonun icadıyla anılan kişi kimdir?",
+"Alexander Graham Bell",
+"Edison",
+"Tesla",
+"Marconi"
+],
+[
+"İlk motorlu uçuşu 1903'te gerçekleştirenler kimlerdir?",
+"Wright kardeşler",
+"Montgolfier kardeşler",
+"Lumière kardeşler",
+"Grimm kardeşler"
+],
+[
+"Buhar makinesini geliştirip yaygınlaştıran mühendis kimdir?",
+"James Watt",
+"Newton",
+"Faraday",
+"Edison"
+],
+[
+"Marie Curie hangi iki alanda Nobel Ödülü almıştır?",
+"Fizik ve Kimya",
+"Tıp ve Barış",
+"Kimya ve Edebiyat",
+"Fizik ve Tıp"
+],
+[
+"İnternetin atası sayılan ağ hangisidir?",
+"ARPANET",
+"Ethernet",
+"Bluetooth",
+"Intranet"
+],
+[
+"İlk iPhone hangi yıl tanıtılmıştır?",
+"2007",
+"2003",
+"2010",
+"2012"
+],
+[
+"Google hangi yıl kurulmuştur?",
+"1998",
+"1995",
+"2001",
+"2004"
+],
+[
+"Microsoft'u kuranlar kimlerdir?",
+"Bill Gates ve Paul Allen",
+"Steve Jobs ve Wozniak",
+"Larry Page ve Sergey Brin",
+"Zuckerberg ve Saverin"
+],
+[
+"Linux çekirdeğini kim geliştirmiştir?",
+"Linus Torvalds",
+"Bill Gates",
+"Dennis Ritchie",
+"Ken Thompson"
+],
+[
+"HTML nedir?",
+"Web sayfası işaretleme dili",
+"Programlama dili (derleyici)",
+"Veritabanı",
+"İşletim sistemi"
+],
+[
+"RAM bilgisayarda hangi tür bellektir?",
+"Geçici (uçucu) bellek",
+"Kalıcı depolama",
+"Optik disk",
+"Bulut depolama"
+],
+[
+"HTTPS'teki \"S\" harfi neyi ifade eder?",
+"Secure (güvenli)",
+"Server",
+"Speed",
+"Site"
+],
+[
+"IP adresindeki \"IP\" neyin kısaltmasıdır?",
+"Internet Protocol",
+"Internal Port",
+"Input Process",
+"Intelligent Packet"
+],
+[
+"Turing testi hangi bilim insanının adıyla anılır?",
+"Alan Turing",
+"Charles Babbage",
+"John von Neumann",
+"Claude Shannon"
+],
+[
+"1997'de satranç dünya şampiyonu Kasparov'u yenen bilgisayar hangisidir?",
+"Deep Blue",
+"Watson",
+"AlphaGo",
+"Siri"
+],
+[
+"AlphaGo hangi oyunun üst düzey oyuncusunu yenmiştir?",
+"Go",
+"Satranç",
+"Poker",
+"Dama"
+],
+[
+"QR kodunun açılımı nedir?",
+"Quick Response (Hızlı Yanıt)",
+"Quality Rate",
+"Quantum Record",
+"Query Result"
+],
+[
+"İkili sistemde 101 sayısı onluk tabanda kaçtır?",
+"5",
+"6",
+"4",
+"7"
+],
+[
+"Python programlama dilini kim yaratmıştır?",
+"Guido van Rossum",
+"James Gosling",
+"Bjarne Stroustrup",
+"Brendan Eich"
+],
+[
+"Güneş Sistemi'nin dışına çıkan ilk insan yapımı araç hangisidir?",
+"Voyager 1",
+"Apollo 11",
+"Hubble",
+"Sputnik"
+],
+[
+"Higgs bozonu hangi yıl keşfedilmiştir?",
+"2012",
+"1998",
+"2005",
+"2019"
+],
+[
+"Çernobil nükleer kazası hangi yıl olmuştur?",
+"1986",
+"1979",
+"1991",
+"2000"
+],
+[
+"Isının yayılma yolları hangileridir?",
+"İletim, konveksiyon, ışıma",
+"Yalnızca iletim",
+"Kırınım, yansıma",
+"Buharlaşma, yoğuşma"
+],
+[
+"Bir elektrik devresinde Ohm Kanunu hangi büyüklükleri ilişkilendirir?",
+"Gerilim, akım, direnç",
+"Güç, enerji, zaman",
+"Kütle, hız, ivme",
+"Basınç, hacim, sıcaklık"
+],
+[
+"Hangi gaz sera etkisine en çok katkı yapan insan kaynaklı gazlardandır?",
+"Karbondioksit",
+"Azot",
+"Argon",
+"Helyum"
+],
+[
+"Ozon tabakası bizi hangi ışınlardan korur?",
+"Morötesi (UV)",
+"Kızılötesi",
+"Radyo dalgaları",
+"Görünür ışık"
+],
+[
+"İnsan kalbi kaç odacıktan oluşur?",
+"4",
+"2",
+"3",
+"6"
+],
+[
+"Yetişkin bir insanın dinlenirken dakikadaki ortalama kalp atış sayısı kaçtır?",
+"60-100",
+"20-40",
+"120-160",
+"200+"
+],
+[
+"Hangi organ vücudun detoks ve safra üretiminden sorumludur?",
+"Karaciğer",
+"Pankreas",
+"Dalak",
+"Böbrek"
+],
+[
+"Elektronun yükü nasıldır?",
+"Negatif",
+"Pozitif",
+"Nötr",
+"Değişken"
+],
+[
+"Atomun merkezindeki parçacıklardan nötronun yükü nedir?",
+"Yüksüz (nötr)",
+"Pozitif",
+"Negatif",
+"Değişken"
+],
+[
+"Hangi metal mıknatıs tarafından çekilir?",
+"Demir",
+"Alüminyum",
+"Bakır",
+"Altın"
+]
+]
+},
+"guncel": {
+"name": "Güncel",
+"desc": "2026 olayları · Aralık 2026 itibarıyla",
+"qs": [
+[
+"2026 FIFA Dünya Kupası'nı hangi ülke kazandı?",
+"İspanya",
+"Arjantin",
+"Fransa",
+"İngiltere"
+],
+[
+"2026 Dünya Kupası finalinde İspanya hangi takımı yendi?",
+"Arjantin",
+"Fransa",
+"İngiltere",
+"Brezilya"
+],
+[
+"Dünya Kupası finalindeki tek golü (106. dakika) kim attı?",
+"Ferran Torres",
+"Lamine Yamal",
+"Rodri",
+"Mikel Merino"
+],
+[
+"2026 Dünya Kupası kaç takımla oynandı?",
+"48",
+"32",
+"40",
+"64"
+],
+[
+"2026 Dünya Kupası hangi üç ülke tarafından ortaklaşa düzenlendi?",
+"ABD, Kanada, Meksika",
+"ABD, Meksika, Brezilya",
+"ABD, Kanada, Küba",
+"Kanada, Meksika, Arjantin"
+],
+[
+"Türkiye, Dünya Kupası'na kaç yıl sonra katıldı?",
+"24",
+"12",
+"16",
+"20"
+],
+[
+"Türkiye Dünya Kupası biletini hangi takıma karşı play-off finalinde aldı?",
+"Kosova",
+"Romanya",
+"Slovakya",
+"Çekya"
+],
+[
+"Türkiye 2026 Dünya Kupası D grubunda hangi takımı yendi?",
+"ABD",
+"Avustralya",
+"Paraguay",
+"Hiçbirini"
+],
+[
+"Türkiye A Milli Takımı'nın teknik direktörü kimdir?",
+"Vincenzo Montella",
+"Şenol Güneş",
+"Stefan Kuntz",
+"Fatih Terim"
+],
+[
+"2025-26 Süper Lig'in şampiyonu hangi takım oldu?",
+"Galatasaray",
+"Fenerbahçe",
+"Beşiktaş",
+"Trabzonspor"
+],
+[
+"Galatasaray 2025-26 şampiyonluğuyla toplam kaç şampiyonluğa ulaştı?",
+"26",
+"25",
+"24",
+"27"
+],
+[
+"2026 UEFA Şampiyonlar Ligi'ni hangi takım kazandı?",
+"Paris Saint-Germain",
+"Arsenal",
+"Bayern Münih",
+"Real Madrid"
+],
+[
+"2026 Şampiyonlar Ligi finali hangi şehirde oynandı?",
+"Budapeşte",
+"Münih",
+"İstanbul",
+"Londra"
+],
+[
+"Şampiyonlar Ligi finalinde PSG, Arsenal'i nasıl yendi?",
+"Penaltılarla (4-3)",
+"90 dakikada 2-0",
+"Uzatmada 1-0",
+"90 dakikada 3-1"
+],
+[
+"2025-26 Premier Lig şampiyonu hangi takım oldu?",
+"Arsenal",
+"Manchester City",
+"Liverpool",
+"Chelsea"
+],
+[
+"Wimbledon 2026 erkekler tek kişilik şampiyonu kimdir?",
+"Jannik Sinner",
+"Carlos Alcaraz",
+"Novak Djokovic",
+"Alexander Zverev"
+],
+[
+"Wimbledon 2026 kadınlar tek kişilik şampiyonu kimdir?",
+"Linda Noskova",
+"Iga Swiatek",
+"Aryna Sabalenka",
+"Coco Gauff"
+],
+[
+"Roland Garros 2026 erkekler şampiyonu kimdir?",
+"Alexander Zverev",
+"Jannik Sinner",
+"Carlos Alcaraz",
+"Novak Djokovic"
+],
+[
+"2026 Fransa Bisiklet Turu'nu kim kazandı?",
+"Tadej Pogačar",
+"Jonas Vingegaard",
+"Remco Evenepoel",
+"Primož Roglič"
+],
+[
+"Pogačar kaçıncı Fransa Bisiklet Turu zaferini kazandı?",
+"5",
+"3",
+"4",
+"6"
+],
+[
+"2026 NBA şampiyonu hangi takım oldu?",
+"New York Knicks",
+"San Antonio Spurs",
+"Oklahoma City Thunder",
+"Boston Celtics"
+],
+[
+"2026 NBA Finalleri'nin MVP'si kimdir?",
+"Jalen Brunson",
+"Victor Wembanyama",
+"Karl-Anthony Towns",
+"Luka Dončić"
+],
+[
+"98. Oscar Ödülleri'nde En İyi Film hangisi oldu?",
+"One Battle After Another",
+"Sinners",
+"Hamnet",
+"Frankenstein"
+],
+[
+"2026 Oscar'da En İyi Kadın Oyuncu ödülünü kim aldı?",
+"Jessie Buckley",
+"Emma Stone",
+"Rose Byrne",
+"Renate Reinsve"
+],
+[
+"2026 Oscar'da En İyi Animasyon ödülünü hangi film aldı?",
+"KPop Demon Hunters",
+"Zootopia 2",
+"Elio",
+"Arco"
+],
+[
+"Eurovision 2026'yı hangi ülke kazandı?",
+"Bulgaristan",
+"İsrail",
+"Romanya",
+"Avusturya"
+],
+[
+"Eurovision 2026 hangi şehirde yapıldı?",
+"Viyana",
+"Basel",
+"Malmö",
+"Torino"
+],
+[
+"2026 Nobel Barış Ödülü kime verildi?",
+"Navi Pillay",
+"María Corina Machado",
+"Narges Mohammadi",
+"Maria Ressa"
+],
+[
+"2026 Nobel Edebiyat Ödülü'nü kim kazandı?",
+"Anne Carson",
+"László Krasznahorkai",
+"Han Kang",
+"Annie Ernaux"
+],
+[
+"2026 Nobel Fizik Ödülü hangi dedektörle ilgili çalışmaya verildi?",
+"IceCube",
+"CERN LHC",
+"LIGO",
+"Hubble"
+],
+[
+"COP31 İklim Zirvesi 2026'da hangi şehirde yapıldı?",
+"Antalya",
+"Dubai",
+"Belém",
+"Bakü"
+],
+[
+"Artemis II görevi neyi gerçekleştirdi?",
+"İnsanlı Ay çevresi uçuşu",
+"Ay'a iniş",
+"Mars'a uçuş",
+"Uzay istasyonu kurulumu"
+],
+[
+"Artemis II hangi ay fırlatıldı?",
+"Nisan 2026",
+"Şubat 2026",
+"Ocak 2026",
+"Haziran 2026"
+],
+[
+"2026 Milano Cortina Kış Olimpiyatları'nda madalya tablosunu kim lider bitirdi?",
+"Norveç",
+"ABD",
+"Almanya",
+"İtalya"
+],
+[
+"Milano Cortina'da altı altın madalya kazanan kayakçı kimdir?",
+"Johannes Høsflot Klæbo",
+"Marco Odermatt",
+"Mikaela Shiffrin",
+"Eileen Gu"
+],
+[
+"2025 Ballon d'Or ödülünü kim kazandı?",
+"Ousmane Dembélé",
+"Lamine Yamal",
+"Kylian Mbappé",
+"Rodri"
+],
+[
+"Cannes 2026'da Altın Palmiye'yi hangi film kazandı?",
+"Fjord",
+"Minotaur",
+"All of a Sudden",
+"Coward"
+],
+[
+"Cannes 2026 Altın Palmiye sahibi Fjord'un yönetmeni kimdir?",
+"Cristian Mungiu",
+"Jafar Panahi",
+"Andrey Zvyagintsev",
+"Pawel Pawlikowski"
+],
+[
+"Cannes 2026 Büyük Ödül'ü (Grand Prix) hangi film aldı?",
+"Minotaur",
+"Fjord",
+"Coward",
+"All of a Sudden"
+],
+[
+"Cannes 2026 jüri başkanı kimdi?",
+"Park Chan-wook",
+"Tilda Swinton",
+"Chloé Zhao",
+"Xavier Dolan"
+],
+[
+"Super Bowl LX'i (Şubat 2026) hangi takım kazandı?",
+"Seattle Seahawks",
+"New England Patriots",
+"Kansas City Chiefs",
+"San Francisco 49ers"
+],
+[
+"Super Bowl LX'te Seahawks hangi takımı yendi?",
+"New England Patriots",
+"Philadelphia Eagles",
+"Buffalo Bills",
+"Denver Broncos"
+],
+[
+"Super Bowl LX'in MVP'si kim oldu?",
+"Kenneth Walker III",
+"Sam Darnold",
+"Drake Maye",
+"Jason Myers"
+],
+[
+"Super Bowl LX devre arası şovunu kim yaptı?",
+"Bad Bunny",
+"Rihanna",
+"Kendrick Lamar",
+"Taylor Swift"
+],
+[
+"2026 Avustralya Açık erkekler tekini kim kazandı?",
+"Carlos Alcaraz",
+"Jannik Sinner",
+"Novak Djokovic",
+"Alexander Zverev"
+],
+[
+"Alcaraz, Avustralya Açık finalinde kimi yendi?",
+"Novak Djokovic",
+"Jannik Sinner",
+"Daniil Medvedev",
+"Alexander Zverev"
+],
+[
+"2026 Avustralya Açık kadınlar tekini kim kazandı?",
+"Elena Rybakina",
+"Aryna Sabalenka",
+"Iga Swiatek",
+"Coco Gauff"
+],
+[
+"Alcaraz, Avustralya Açık zaferiyle neyi tamamladı?",
+"Kariyer Grand Slam'ini",
+"Kariyer Altın Slam'ini",
+"Dünya 1.liği rekorunu",
+"Yılın Grand Slam'ini"
+],
+[
+"2026 ABD Açık erkekler tekini kim kazandı?",
+"Alexander Zverev",
+"Ben Shelton",
+"Carlos Alcaraz",
+"Jannik Sinner"
+],
+[
+"Zverev, ABD Açık finalinde kimi yendi?",
+"Ben Shelton",
+"Taylor Fritz",
+"Jannik Sinner",
+"Frances Tiafoe"
+],
+[
+"2026 ABD Açık kadınlar tekini kim kazandı?",
+"Elena Rybakina",
+"Aryna Sabalenka",
+"Coco Gauff",
+"Madison Keys"
+],
+[
+"Zverev 2026'da kaç Grand Slam tekler şampiyonluğu kazandı?",
+"2",
+"1",
+"3",
+"4"
+],
+[
+"Roland Garros 2026 erkekler finalinde Zverev'in rakibi kimdi?",
+"Flavio Cobolli",
+"Jannik Sinner",
+"Carlos Alcaraz",
+"Casper Ruud"
+],
+[
+"Sinner, Wimbledon 2026 finalinde kimi yendi?",
+"Alexander Zverev",
+"Novak Djokovic",
+"Carlos Alcaraz",
+"Arthur Fery"
+],
+[
+"Sinner'ın Wimbledon 2026 zaferi kaçıncı Grand Slam şampiyonluğudur?",
+"5.",
+"3.",
+"4.",
+"7."
+],
+[
+"2026 Ballon d'Or (erkekler) ödülünü kim kazandı?",
+"Harry Kane",
+"Kylian Mbappé",
+"Lamine Yamal",
+"Ousmane Dembélé"
+],
+[
+"2026 Ballon d'Or'u kazanan Harry Kane hangi kulüpte oynuyor?",
+"Bayern Münih",
+"Real Madrid",
+"Barcelona",
+"Tottenham"
+],
+[
+"2026 Kadınlar Ballon d'Or'u kim kazandı?",
+"Alexia Putellas",
+"Aitana Bonmatí",
+"Mariona Caldentey",
+"Vicky López"
+],
+[
+"2026 Ballon d'Or töreni hangi şehirde yapıldı?",
+"Londra",
+"Paris",
+"Madrid",
+"New York"
+],
+[
+"Harry Kane'den önce Ballon d'Or kazanan son İngiliz futbolcu kimdi?",
+"Michael Owen",
+"David Beckham",
+"Wayne Rooney",
+"Steven Gerrard"
+],
+[
+"2026 Grammy'de Yılın Albümü ödülünü kim kazandı?",
+"Bad Bunny",
+"Kendrick Lamar",
+"Sabrina Carpenter",
+"Lady Gaga"
+],
+[
+"Bad Bunny'nin Grammy'de Yılın Albümü seçilen albümünün adı nedir?",
+"DeBÍ TiRAR MáS FOToS",
+"GNX",
+"Mayhem",
+"Man's Best Friend"
+],
+[
+"2026 Grammy'de Yılın Kaydı ödülü hangi şarkıya verildi?",
+"\"luther\" (Kendrick Lamar & SZA)",
+"\"Manchild\"",
+"\"DtMF\"",
+"\"Anxiety\""
+],
+[
+"2026 Grammy En İyi Yeni Sanatçı ödülünü kim aldı?",
+"Olivia Dean",
+"Lola Young",
+"sombr",
+"Addison Rae"
+],
+[
+"2025-26 Ziraat Türkiye Kupası'nı hangi takım kazandı?",
+"Trabzonspor",
+"Konyaspor",
+"Fenerbahçe",
+"Beşiktaş"
+],
+[
+"Ziraat Türkiye Kupası finalinde Trabzonspor hangi takımı yendi?",
+"Konyaspor",
+"Galatasaray",
+"Başakşehir",
+"Samsunspor"
+],
+[
+"2025-26 Ziraat Türkiye Kupası finali hangi şehirde oynandı?",
+"Antalya",
+"İstanbul",
+"Ankara",
+"İzmir"
+],
+[
+"Trabzonspor bu zaferle kaçıncı Türkiye Kupası'nı kazandı?",
+"10.",
+"8.",
+"9.",
+"12."
+],
+[
+"2025-26 Süper Lig gol krallığını kimler paylaştı?",
+"Paul Onuachu ve Eldor Shomurodov",
+"Mauro Icardi ve Osimhen",
+"Talisca ve Cenk Tosun",
+"Onuachu ve Sörloth"
+],
+[
+"Süper Lig gol krallığı 2025-26'da kaç golle tamamlandı?",
+"22",
+"18",
+"25",
+"30"
+],
+[
+"Aşağıdakilerden hangisi 2025-26 Süper Lig'den küme düşmedi?",
+"Başakşehir",
+"Antalyaspor",
+"Kayserispor",
+"Fatih Karagümrük"
+],
+[
+"2025-26 Süper Lig şampiyonu Galatasaray'ın teknik direktörü kimdir?",
+"Okan Buruk",
+"Domenico Tedesco",
+"Vincenzo Montella",
+"Şenol Güneş"
+],
+[
+"Galatasaray kaç sezon üst üste Süper Lig şampiyonu oldu (2025-26 dahil)?",
+"4",
+"3",
+"5",
+"2"
+],
+[
+"Galatasaray 2025-26'da kaç puanla şampiyon oldu?",
+"77",
+"85",
+"69",
+"90"
+],
+[
+"Süper Lig tarihinde en çok şampiyon olan ikinci takım hangisidir?",
+"Fenerbahçe",
+"Beşiktaş",
+"Trabzonspor",
+"Bursaspor"
+],
+[
+"2026 Booker Ödülü'nü hangi roman kazandı?",
+"The End of Everything",
+"Flesh",
+"The Disappearers",
+"John of John"
+],
+[
+"2026 Booker Ödülü'nü kazanan yazar kimdir?",
+"M. John Harrison",
+"Marlon James",
+"Douglas Stuart",
+"Elizabeth Strout"
+],
+[
+"M. John Harrison, Booker Ödülü tarihinin en yaşlı kazananı olarak kaç yaşındaydı?",
+"81",
+"65",
+"72",
+"90"
+],
+[
+"2026 Uluslararası Booker Ödülü'nü hangi kitap kazandı?",
+"Taiwan Travelogue",
+"The Witch",
+"Flesh",
+"Orbital"
+],
+[
+"Apple'ın Eylül 2026'da tanıttığı ilk katlanabilir iPhone modelinin adı nedir?",
+"iPhone Duo",
+"iPhone Fold X",
+"iPhone Air 2",
+"iPhone Ultra Max"
+],
+[
+"Apple'ın Eylül 2026 etkinliği hangi tarihte yapıldı?",
+"9 Eylül 2026",
+"12 Eylül 2026",
+"1 Eylül 2026",
+"20 Eylül 2026"
+],
+[
+"Apple'ın 2026 Eylül etkinliğinde hangi standart model tanıtılmadı?",
+"iPhone 18",
+"iPhone 18 Pro",
+"iPhone 18 Pro Max",
+"Katlanabilir iPhone"
+],
+[
+"Dünyanın 5 trilyon dolar piyasa değerine ulaşan ilk şirketi hangisidir?",
+"Nvidia",
+"Apple",
+"Microsoft",
+"Alphabet"
+],
+[
+"New York Knicks, NBA şampiyonluğunu kaç yıl sonra kazandı?",
+"53",
+"30",
+"20",
+"45"
+],
+[
+"2026 NBA Finali hangi seri skoruyla bitti?",
+"4-1",
+"4-0",
+"4-2",
+"4-3"
+],
+[
+"2026 NBA şampiyonu Knicks'in başantrenörü kimdir?",
+"Mike Brown",
+"Tom Thibodeau",
+"Erik Spoelstra",
+"Steve Kerr"
+],
+[
+"Knicks, 2026 NBA Finali'nde kimi yendi?",
+"San Antonio Spurs",
+"Oklahoma City Thunder",
+"Boston Celtics",
+"Indiana Pacers"
+],
+[
+"2026 Fransa Bisiklet Turu genel klasmanında ikinci kim oldu?",
+"Remco Evenepoel",
+"Jonas Vingegaard",
+"Isaac del Toro",
+"Primož Roglič"
+],
+[
+"2026 Fransa Bisiklet Turu'nda üçüncü olan Meksikalı bisikletçi kimdir?",
+"Isaac del Toro",
+"Remco Evenepoel",
+"Mads Pedersen",
+"Jonas Vingegaard"
+],
+[
+"2026 Tour de France yeşil forma (en iyi sprinter) kimin oldu?",
+"Mads Pedersen",
+"Mathieu van der Poel",
+"Tadej Pogačar",
+"Jasper Philipsen"
+],
+[
+"2026 Tour de France son etabını kim kazandı?",
+"Mathieu van der Poel",
+"Tadej Pogačar",
+"Mads Pedersen",
+"Remco Evenepoel"
+],
+[
+"Vingegaard 2026 Tour de France'tan kaçıncı etapta kaza yaparak çekildi?",
+"15.",
+"5.",
+"10.",
+"20."
+],
+[
+"98. Oscar Ödülleri'nde En İyi Erkek Oyuncu ödülünü kim aldı?",
+"Michael B. Jordan",
+"Leonardo DiCaprio",
+"Timothée Chalamet",
+"Ethan Hawke"
+],
+[
+"Michael B. Jordan, Oscar'ı hangi filmdeki rolüyle kazandı?",
+"Sinners",
+"One Battle After Another",
+"Marty Supreme",
+"Blue Moon"
+],
+[
+"98. Oscar Ödülleri'nin sunucusu kimdi?",
+"Conan O'Brien",
+"Jimmy Kimmel",
+"Hugh Jackman",
+"Trevor Noah"
+],
+[
+"98. Oscar'da En İyi Yönetmen ödülünü kim aldı?",
+"Paul Thomas Anderson",
+"Ryan Coogler",
+"Chloé Zhao",
+"Joachim Trier"
+],
+[
+"98. Oscar'da En İyi Yardımcı Kadın Oyuncu ödülünü kim kazandı?",
+"Amy Madigan",
+"Elle Fanning",
+"Wunmi Mosaku",
+"Inga Ibsdotter Lilleaas"
+],
+[
+"98. Oscar'da En İyi Uluslararası Film ödülünü hangi film aldı?",
+"Sentimental Value (Norveç)",
+"The Secret Agent (Brezilya)",
+"It Was Just an Accident (Fransa)",
+"Sirât (İspanya)"
+],
+[
+"Oscar tarihinde En İyi Görüntü Yönetmeni ödülünü ilk kazanan kadın kimdir?",
+"Autumn Durald Arkapaw",
+"Greta Gerwig",
+"Chloé Zhao",
+"Rachel Morrison"
+],
+[
+"\"Sinners\" filmi Oscar tarihinde rekor kaç adaylık aldı?",
+"16",
+"14",
+"12",
+"11"
+],
+[
+"Arsenal, Premier Lig şampiyonluğunu kaç yıl sonra kazandı?",
+"22",
+"10",
+"15",
+"18"
+],
+[
+"2025-26 Premier Lig şampiyonu Arsenal'in teknik direktörü kimdir?",
+"Mikel Arteta",
+"Arsène Wenger",
+"Pep Guardiola",
+"Mauricio Pochettino"
+],
+[
+"2025-26 Premier Lig'de sezonun oyuncusu seçilen isim kimdir?",
+"Bruno Fernandes",
+"Declan Rice",
+"Erling Haaland",
+"Bukayo Saka"
+],
+[
+"Bruno Fernandes 2025-26'da Premier Lig'de kaç asistle rekor kırdı?",
+"21",
+"15",
+"18",
+"25"
+],
+[
+"2026 Nobel Tıp Ödülü hangi alandaki keşiflere verildi?",
+"Optogenetik (ışıkla kontrol edilen iyon kanalları)",
+"mRNA aşıları",
+"CRISPR",
+"Kök hücre"
+],
+[
+"2026 Nobel Kimya Ödülü kimlere verildi?",
+"Henri Kagan ve Kenso Soai",
+"Jennifer Doudna ve Emmanuelle Charpentier",
+"Susumu Kitagawa ve Omar Yaghi",
+"Demis Hassabis ve John Jumper"
+],
+[
+"2026 Nobel Ekonomi Ödülü kimlere verildi?",
+"Robert E. Hall ve Michael Woodford",
+"Joel Mokyr ve Philippe Aghion",
+"Daron Acemoğlu ve James Robinson",
+"Claudia Goldin ve Ben Bernanke"
+],
+[
+"Eurovision 2026'yı kazanan Bulgaristan temsilcisi Dara'nın şarkısının adı nedir?",
+"Bangaranga",
+"Tattoo",
+"Wasted Love",
+"Espresso Macchiato"
+],
+[
+"Milano Cortina 2026'da madalya tablosunda zirvedeki Norveç kaç altın madalya kazandı?",
+"18",
+"12",
+"24",
+"9"
+],
+[
+"Johannes Klæbo Kış Olimpiyatları'ndaki kariyer altın madalya rekorunu kaça çıkardı?",
+"11",
+"8",
+"9",
+"15"
+],
+[
+"Türkiye, 2026 Dünya Kupası D grubunu kaçıncı sırada tamamladı?",
+"4.",
+"1.",
+"2.",
+"3."
+],
+[
+"Türkiye 2026 Dünya Kupası'nda ilk maçında hangi takıma yenildi?",
+"Avustralya",
+"Paraguay",
+"ABD",
+"Brezilya"
+],
+[
+"Türkiye'nin 2026 Dünya Kupası'ndaki tek galibiyetinde son dakika golünü kim attı?",
+"Kaan Ayhan",
+"Arda Güler",
+"Kerem Aktürkoğlu",
+"Hakan Çalhanoğlu"
+],
+[
+"Türkiye'ye Dünya Kupası biletini kazandıran play-off finali golünü kim attı?",
+"Kerem Aktürkoğlu",
+"Kenan Yıldız",
+"Arda Güler",
+"Barış Alper Yılmaz"
+],
+[
+"Türkiye 2026 Dünya Kupası'na hangi takımı play-off yarı finalinde eleyerek gitti?",
+"Romanya",
+"Slovakya",
+"Çekya",
+"Polonya"
+],
+[
+"Türkiye Dünya Kupası'ndaki en iyi derecesini hangi yıl elde etti?",
+"2002 (3.lük)",
+"1954 (ikincilik)",
+"2026 (çeyrek final)",
+"1998 (4.lük)"
+],
+[
+"Türkiye A Milli Takımı'nın kaptanı kimdir?",
+"Hakan Çalhanoğlu",
+"Arda Güler",
+"Merih Demiral",
+"Kenan Yıldız"
+],
+[
+"COP31 İklim Zirvesi'nin Başkanı olarak görev yapan Türk bakan kimdir?",
+"Murat Kurum",
+"Mehmet Şimşek",
+"Hakan Fidan",
+"Yaşar Güler"
+]
+]
+}
+};
+</script>
+<script>
+(function(){
+var KEYS=['karisik','genel','turkiye','bilim','guncel'];
+var ICON={karisik:'🎲',genel:'🌍',turkiye:'🇹🇷',bilim:'🔬',guncel:'📰'};
+var NAME={karisik:'Karışık'};var DESC={karisik:'Tüm kategoriler'};
+KEYS.slice(1).forEach(function(k){NAME[k]=DATA[k].name;DESC[k]=DATA[k].desc;});
+var rec={};try{rec=JSON.parse(localStorage.getItem('bilgi-rekor-v2')||'{}')}catch(e){}
+function saveRec(){try{localStorage.setItem('bilgi-rekor-v2',JSON.stringify(rec))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function show(id){['sMenu','sGame','sEnd'].forEach(function(s){$(s).classList.toggle('on',s===id)})}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var TOTAL=10,TIME=15;
+var S={cat:null,qs:[],i:0,score:0,lives:3,t:0,locked:true,correct:0,timer:null,pending:null,cur:null};
+function buildMenu(){var h='';KEYS.forEach(function(k){h+='<button class="cat" data-k="'+k+'"><i>'+ICON[k]+'</i><b>'+NAME[k]+'</b><span>'+DESC[k]+'</span><small>Rekor: '+(rec[k]||0)+'</small></button>'});$('cats').innerHTML=h;
+ Array.prototype.forEach.call($('cats').children,function(b){b.onclick=function(){start(b.getAttribute('data-k'))}})}
+var seen={};try{seen=JSON.parse(localStorage.getItem('bilgi-gorulen')||'{}')}catch(e){}
+function saveSeen(){try{localStorage.setItem('bilgi-gorulen',JSON.stringify(seen))}catch(e){}}
+function pick(k){
+ var all=[];(k==='karisik'?KEYS.slice(1):[k]).forEach(function(c){DATA[c].qs.forEach(function(q,i){all.push({q:q,c:c,id:c+':'+i})})});
+ var fresh=all.filter(function(x){return !seen[x.id]});
+ if(fresh.length>=TOTAL)return shuffle(fresh).slice(0,TOTAL);
+ var got=shuffle(fresh);
+ all.forEach(function(x){delete seen[x.id]});got.forEach(function(x){seen[x.id]=1});saveSeen();
+ var gotIds={};got.forEach(function(x){gotIds[x.id]=1});
+ var rest=shuffle(all.filter(function(x){return !gotIds[x.id]}));
+ return got.concat(rest).slice(0,TOTAL)}
+function pool(k){var out=[];if(k==='karisik'){KEYS.slice(1).forEach(function(c){DATA[c].qs.forEach(function(q){out.push({q:q,c:c})})})}else DATA[k].qs.forEach(function(q){out.push({q:q,c:k})});return out}
+function start(k){S.cat=k;S.qs=pick(k);S.i=0;S.score=0;S.lives=3;S.correct=0;show('sGame');$('gCat').textContent=NAME[k];nextQ()}
+function hearts(){var s='';for(var i=0;i<3;i++)s+=i<S.lives?'❤':'🖤';return s}
+function hud(){$('gN').textContent=(S.i+1)+'/'+TOTAL;$('gLives').textContent=hearts();$('gScore').textContent=S.score}
+function nextQ(){
+ if(S.i>=S.qs.length||S.lives<=0){return end()}
+ var it=S.qs[S.i],q=it.q;S.cur=it;seen[it.id]=1;saveSeen();
+ var opts=shuffle(q.slice(1).map(function(t,ix){return{t:t,ok:ix===0}}));
+ $('qtext').textContent=q[0];$('qtag').textContent=it.c==='guncel'?'Aralık 2026 itibarıyla':'';
+ var h='';opts.forEach(function(o,ix){h+='<button class="opt" data-i="'+ix+'">'+o.t+'</button>'});$('opts').innerHTML=h;
+ S.opts=opts;Array.prototype.forEach.call($('opts').children,function(b){b.onclick=function(){answer(+b.getAttribute('data-i'))}});
+ S.t=TIME;S.locked=false;hud();bar();
+ clearInterval(S.timer);var last=performance.now();
+ S.timer=setInterval(function(){var n=performance.now();tick(Math.min(0.2,(n-last)/1000));last=n},50)}
+function bar(){$('tbar').style.transform='scaleX('+Math.max(0,S.t/TIME)+')';$('tbar').style.background=S.t<5?'var(--bad)':'var(--accent)'}
+function tick(dt){if(S.locked)return;S.t-=dt;bar();if(S.t<=0){S.t=0;bar();answer(-1)}}
+function answer(ix){
+ if(S.locked)return;S.locked=true;clearInterval(S.timer);
+ var okIx=S.opts.findIndex(function(o){return o.ok});
+ var kids=$('opts').children;
+ for(var i=0;i<kids.length;i++){if(i===okIx)kids[i].classList.add('ok');else if(i===ix)kids[i].classList.add('bad');else kids[i].classList.add('dim')}
+ if(ix===okIx){S.score+=10+Math.round(10*S.t/TIME);S.correct++}else S.lives--;
+ hud();
+ S.pending=setTimeout(function(){S.i++;nextQ()},1500)}
+function end(){
+ clearInterval(S.timer);var k=S.cat,newRec=S.score>(rec[k]||0);if(newRec){rec[k]=S.score;saveRec()}
+ $('eTitle').textContent=S.lives<=0?'Canların bitti':'Tur tamamlandı';
+ $('eScore').textContent=S.score;
+ $('eInfo').textContent=S.correct+'/'+TOTAL+' doğru · Rekor '+(rec[k]||0)+(newRec&&S.score>0?' · Yeni rekor!':'');
+ show('sEnd')}
+function toMenu(){clearInterval(S.timer);clearTimeout(S.pending);S.locked=true;buildMenu();show('sMenu')}
+$('bMenu').onclick=toMenu;$('bMenu2').onclick=toMenu;$('bAgain').onclick=function(){start(S.cat)};
+document.addEventListener('visibilitychange',function(){if(document.hidden&&$('sGame').classList.contains('on')&&!S.locked){S.t=Math.max(S.t,0)}});
+buildMenu();
+window.__bilgi={S:S,start:start,answer:answer,tick:tick,correctIx:function(){return S.opts.findIndex(function(o){return o.ok})},DATA:DATA};
+})();
+</script></body></html>

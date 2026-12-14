@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kart Eşleştirme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1420;--card:#1a2335;--card2:#243049;--ink:#f2f5fb;--mut:#93a0b8;--accent:#ffb84d;--ok:#3ecf8e;--bad:#ff5c6c;
+--sai-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--sai-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--sai-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));--sai-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif;overflow:hidden}
+h2,.num{font-family:'Bricolage Grotesque',Figtree,sans-serif}
+.stage{position:relative;width:100vw;height:100vh;height:100dvh;padding:calc(var(--sai-t) + 6px) calc(var(--sai-r) + 12px) calc(var(--sai-b) + 6px) calc(var(--sai-l) + 12px);display:flex;flex-direction:column}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.btn{background:var(--accent);color:#1b1305;font-weight:700;border-radius:12px;padding:10px 18px;font-size:16px}
+.btn.ghost{background:var(--card2);color:var(--ink)}
+.top{display:flex;align-items:center;gap:8px;height:38px;flex:0 0 auto}
+.top .menu{background:var(--card2);border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px}
+.grow{flex:1;text-align:center;color:var(--mut);font-size:13px}
+.pill{background:var(--card);border-radius:10px;padding:5px 10px;font-weight:700;font-size:14px;white-space:nowrap}
+#board{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#grid{display:grid;gap:8px;justify-content:center;align-content:center}
+.c{position:relative;perspective:600px;cursor:pointer}
+.c .in{position:absolute;inset:0;transition:transform .35s;transform-style:preserve-3d}
+.c.up .in{transform:rotateY(180deg)}
+.c .f,.c .b{position:absolute;inset:0;border-radius:12%;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center}
+.c .b{background:linear-gradient(135deg,#2f4a7a,#243049);border:2px solid #3b557f}
+.c .b::after{content:"?";font-family:'Bricolage Grotesque';font-weight:800;color:#6f8bbd;font-size:calc(var(--sz)*.42)}
+.c .f{background:#f4f1e8;transform:rotateY(180deg);font-size:calc(var(--sz)*.58);line-height:1}
+.c.ok .f{background:#c9f3dd;box-shadow:0 0 0 3px var(--ok) inset}
+.c.ok{pointer-events:none}
+.ov{position:absolute;inset:0;background:rgba(8,12,20,.98);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;z-index:5;padding:calc(var(--sai-t) + 10px) calc(var(--sai-r) + 14px) calc(var(--sai-b) + 10px) calc(var(--sai-l) + 14px)}
+.ov.on{display:flex}
+.ov h2{margin:0;font-size:clamp(20px,7vh,30px)}
+.stars{font-size:clamp(28px,12vh,50px);letter-spacing:6px;color:var(--accent)}
+.row{display:flex;gap:10px}
+#lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%;max-width:640px}
+.lv{background:var(--card);border-radius:12px;padding:6px 4px;font-weight:700;font-size:15px;border:3px solid transparent}
+.lv small{display:block;color:var(--accent);font-size:11px;height:14px}
+.lv.todo{opacity:.42}.lv.lock{opacity:.25;pointer-events:none}.lv.cur{border-color:var(--accent)}
+#rot{display:none;position:fixed;inset:0;z-index:9;background:var(--bg);align-items:center;justify-content:center;flex-direction:column;gap:10px;font-weight:700;font-size:18px;text-align:center;padding:20px}
+@media (orientation:portrait){#rot{display:flex}}
+</style></head><body>
+<div class="stage">
+ <div class="top"><button class="menu" id="bMenu">Menü</button><div class="grow" id="tTheme"></div><div class="pill" id="tLv">Seviye 1</div><div class="pill">Hamle <span id="tMoves">0</span></div><div class="pill">⏱ <span id="tTime">0</span> sn</div></div>
+ <div id="board"><div id="grid"></div></div>
+ <div class="ov" id="ovEnd"><h2 id="eTitle">Seviye tamam!</h2><div class="stars" id="eStars"></div><div id="eInfo" style="color:var(--mut)"></div>
+  <div class="row"><button class="btn" id="bNext">Sonraki seviye</button><button class="btn ghost" id="bAgain">Tekrar</button><button class="btn ghost" id="bMenu2">Menü</button></div></div>
+ <div class="ov" id="ovMenu"><h2>Seviyeler</h2><div id="lvgrid"></div><button class="btn ghost" id="bClose">Kapat</button></div>
+</div>
+<div id="rot"><div style="font-size:42px">📱↻</div>Telefonu yan çevir</div>
+<script>
+(function(){
+var PAIRS=[4,5,6,6,7,8,8,9,10,10,12,12,14,15,15];
+var THEMES=[
+ {n:'Hayvanlar',e:['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔']},
+ {n:'Meyveler',e:['🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥝','🍍','🥭','🍈','🫐','🍅']},
+ {n:'Uzay ve doğa',e:['🌞','🌙','⭐','🪐','🚀','🌍','☄️','🌈','🔥','💧','🌸','🌵','🍄','⛰️','🌊','❄️']},
+ {n:'Yiyecek',e:['🍕','🍔','🍟','🌭','🍩','🍪','🎂','🍦','🥐','🥨','🧀','🍫','🍿','🥞','🍣','🌮']},
+ {n:'Karışık',e:['⚽','🏀','🎸','🎮','📚','🔑','🎈','🎁','🧩','🎨','🚲','✈️','⌚','💡','🎧','🏆']}
+];
+function $(i){return document.getElementById(i)}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var prog={unlocked:1,stars:[],best:[],last:0};
+try{var p=JSON.parse(localStorage.getItem('kart-ilerleme')||'null');if(p)prog=p}catch(e){}
+for(var i=0;i<PAIRS.length;i++){if(prog.stars[i]==null)prog.stars[i]=0;if(!prog.best[i])prog.best[i]=null}
+function save(){try{localStorage.setItem('kart-ilerleme',JSON.stringify(prog))}catch(e){}}
+var G={lv:0,cards:[],open:[],moves:0,time:0,started:false,lock:false,left:0,done:false,timer:null};
+function starsFor(lv,moves,time){var pr=PAIRS[lv];
+ var m=moves<=Math.ceil(pr*1.6)?3:moves<=Math.ceil(pr*2.4)?2:1;
+ var t=time<=pr*5?3:time<=pr*9?2:1;return Math.floor((m+t)/2+0.5)}
+function start(lv){
+ lv=Math.max(0,Math.min(lv,PAIRS.length-1));G.lv=lv;prog.last=lv;save();
+ var th=THEMES[Math.floor(lv/3)],pr=PAIRS[lv];
+ var em=shuffle(th.e).slice(0,pr);G.cards=shuffle(em.concat(em)).map(function(e,i){return{e:e,up:false,ok:false}});
+ G.open=[];G.moves=0;G.time=0;G.started=false;G.lock=false;G.left=pr;G.done=false;
+ $('tTheme').textContent=th.n;$('tLv').textContent='Seviye '+(lv+1);hud();
+ $('ovEnd').classList.remove('on');$('ovMenu').classList.remove('on');build();
+ clearInterval(G.timer);var last=performance.now();
+ G.timer=setInterval(function(){var n=performance.now();var dt=Math.min(.25,(n-last)/1000);last=n;if(G.started&&!G.done&&!document.hidden){G.time+=dt;$('tTime').textContent=Math.floor(G.time)}},100)}
+function hud(){$('tMoves').textContent=G.moves;$('tTime').textContent=Math.floor(G.time)}
+function layout(){
+ var n=G.cards.length;if(!n)return;var b=$('board'),w=b.clientWidth,h=b.clientHeight,gap=8,best=0,bc=2;
+ for(var c=2;c<=n;c++){var r=Math.ceil(n/c);var s=Math.min((w-gap*(c-1))/c,(h-gap*(r-1))/r);if(s>best){best=s;bc=c}}
+ var sz=Math.max(24,Math.floor(Math.min(best,110)));var g=$('grid');g.style.gridTemplateColumns='repeat('+bc+','+sz+'px)';g.style.gridAutoRows=sz+'px';g.style.setProperty('--sz',sz+'px')}
+function build(){
+ var g=$('grid');g.innerHTML='';
+ G.cards.forEach(function(c,i){var d=document.createElement('div');d.className='c';d.innerHTML='<div class="in"><div class="b"></div><div class="f">'+c.e+'</div></div>';d.onclick=function(){flip(i)};c.el=d;g.appendChild(d)});
+ layout()}
+function flip(i){
+ var c=G.cards[i];if(G.lock||G.done||c.up||c.ok)return;
+ G.started=true;c.up=true;c.el.classList.add('up');G.open.push(i);
+ if(G.open.length===2){G.moves++;hud();G.lock=true;
+  var a=G.cards[G.open[0]],b=G.cards[G.open[1]];
+  if(a.e===b.e){setTimeout(function(){a.ok=b.ok=true;a.el.classList.add('ok');b.el.classList.add('ok');G.open=[];G.lock=false;G.left--;if(G.left===0)win()},350)}
+  else setTimeout(function(){a.up=b.up=false;a.el.classList.remove('up');b.el.classList.remove('up');G.open=[];G.lock=false},800)}}
+function win(){
+ G.done=true;var lv=G.lv,t=Math.round(G.time),st=starsFor(lv,G.moves,t);
+ if(st>prog.stars[lv])prog.stars[lv]=st;
+ var bs=prog.best[lv];if(!bs||G.moves<bs.moves||(G.moves===bs.moves&&t<bs.time))prog.best[lv]={moves:G.moves,time:t};
+ if(lv+1<PAIRS.length&&prog.unlocked<lv+2)prog.unlocked=lv+2;save();
+ var s='';for(var i=0;i<3;i++)s+=i<st?'★':'☆';$('eStars').textContent=s;
+ var last=lv+1>=PAIRS.length;$('eTitle').textContent=last?'Tüm seviyeler bitti!':'Seviye '+(lv+1)+' tamam!';
+ $('eInfo').textContent=G.moves+' hamle · '+t+' sn · En iyi: '+prog.best[lv].moves+' hamle, '+prog.best[lv].time+' sn';
+ $('bNext').style.display=last?'none':'';$('ovEnd').classList.add('on')}
+function menu(){
+ var h='';for(var i=0;i<PAIRS.length;i++){var cls='lv';if(i>=prog.unlocked)cls+=' lock';else if(!prog.stars[i])cls+=' todo';if(i===G.lv)cls+=' cur';
+  var s='';if(i>=prog.unlocked)s='🔒';else for(var k=0;k<prog.stars[i];k++)s+='★';
+  h+='<button class="'+cls+'" data-i="'+i+'">'+(i+1)+'<small>'+s+'</small></button>'}
+ $('lvgrid').innerHTML=h;Array.prototype.forEach.call($('lvgrid').children,function(b){b.onclick=function(){start(+b.getAttribute('data-i'))}});
+ $('ovMenu').classList.add('on')}
+$('bMenu').onclick=menu;$('bMenu2').onclick=function(){$('ovEnd').classList.remove('on');menu()};$('bClose').onclick=function(){$('ovMenu').classList.remove('on')};
+$('bNext').onclick=function(){start(G.lv+1)};$('bAgain').onclick=function(){start(G.lv)};
+window.addEventListener('resize',layout);
+start(Math.min(prog.last||0,prog.unlocked-1));
+window.__kart={G:G,prog:prog,start:start,flip:flip,PAIRS:PAIRS,layout:layout};
+})();
+</script></body></html>

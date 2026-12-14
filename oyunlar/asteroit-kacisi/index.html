@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Asteroit Kaçışı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9eef4; --surface:#ffffff; --ink:#16202c; --muted:#5a6879; --accent:#2f6df6; --accent-ink:#ffffff;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif;
+  --sai-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px)); --sai-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px)); --sai-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px)); --sai-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1420;--surface:#172033;--ink:#e9eef6;--muted:#8c9bb1;--accent:#6a93ff;--accent-ink:#0b1220;color-scheme:dark}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html,body{height:100%}
+body{margin:0;background:#0d1226;color:var(--ink);font-family:var(--body);font-weight:500;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;-webkit-touch-callout:none;overflow:hidden}
+.stage{position:fixed;inset:0;touch-action:none;overflow:hidden;background:#0d1226}
+canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;top:calc(10px + var(--sai-t));left:calc(12px + var(--sai-l));right:calc(12px + var(--sai-r));display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+.hud .l,.hud .r{display:flex;gap:6px}
+.hud span,.hud button{background:rgba(0,0,0,.42);color:#fff;font:700 13px var(--body);padding:5px 12px;border:0;border-radius:999px;font-variant-numeric:tabular-nums}
+.hud button{pointer-events:auto;cursor:pointer}
+.card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(70%,380px);box-sizing:border-box;padding:16px 18px 18px;border-radius:18px;background:color-mix(in srgb,var(--surface) 95%,transparent);text-align:center;display:none;flex-direction:column;gap:10px;align-items:center}
+.card.show{display:flex}
+.card h2{margin:0;font-family:var(--display);font-weight:800;font-size:24px;letter-spacing:-.02em}
+.card p{margin:0;color:var(--muted);font-size:14px;line-height:1.4}
+.big{font-family:var(--display);font-weight:800;font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.primary{border:0;border-radius:14px;padding:11px 20px;background:var(--accent);color:var(--accent-ink);font:700 15px var(--body);cursor:pointer}
+.ghost{border:0;border-radius:14px;padding:11px 16px;background:var(--bg);color:var(--ink);font:700 15px var(--body);cursor:pointer}
+.primary:focus-visible,.ghost:focus-visible,.hud button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.turn{display:none;position:fixed;inset:0;z-index:9;background:var(--bg);color:var(--ink);align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;font:700 18px var(--display)}
+.turn svg{width:64px;height:64px;animation:spin 2.4s ease-in-out infinite}
+@keyframes spin{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){.turn{display:flex}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <div class="l"><span id="timeHud">Süre 0:00</span><span id="livesHud">Can 3</span><span id="bestHud">Rekor 0:00</span></div>
+    <div class="r"><button id="pauseBtn" type="button">Menü</button></div>
+  </div>
+  <section class="card show" id="startCard" aria-label="Başlangıç">
+    <h2>Asteroit kaçışı</h2>
+    <p>Parmağını ekrana koy ve kaydır, gemi o yöne gider. Asteroitlere çarpma, mümkün olduğunca uzun hayatta kal.</p>
+    <p id="startBest"></p>
+    <button class="primary" id="startBtn" type="button">Başla</button>
+  </section>
+  <section class="card" id="pauseCard" aria-label="Duraklatıldı">
+    <h2>Duraklatıldı</h2>
+    <div class="row"><button class="primary" id="resumeBtn" type="button">Devam</button><button class="ghost" id="restartBtn" type="button">Baştan başla</button></div>
+  </section>
+  <section class="card" id="overCard" aria-label="Oyun bitti">
+    <h2 id="overTitle">Oyun bitti</h2>
+    <div class="big" id="overTime">0:00</div>
+    <p id="overText"></p>
+    <button class="primary" id="againBtn" type="button">Tekrar oyna</button>
+  </section>
+</main>
+<div class="turn" role="alert"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="6" width="24" height="52" rx="5"/><path d="M30 51h4"/></svg>Telefonu yan çevir</div>
+<script>
+(function(){
+  'use strict';
+  var stage = document.getElementById('stage'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var timeHud = document.getElementById('timeHud'), livesHud = document.getElementById('livesHud'), bestHud = document.getElementById('bestHud');
+  var startCard = document.getElementById('startCard'), pauseCard = document.getElementById('pauseCard'), overCard = document.getElementById('overCard');
+  var cw = 640, ch = 360, u = 1, dpr = 1;
+
+  function fmt(t){ t = Math.floor(t); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+  var best = 0;
+  try { best = parseFloat(localStorage.getItem('asteroit-rekor') || '0') || 0; } catch (e) {}
+  function saveBest(){ try { localStorage.setItem('asteroit-rekor', String(best)); } catch (e) {} }
+
+  function resize(){
+    var r = stage.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cw = Math.max(200, r.width); ch = Math.max(120, r.height); u = ch / 360;
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    if (ship) { ship.x = Math.min(cw - 20 * u, Math.max(20 * u, ship.x)); ship.y = Math.min(ch - 20 * u, Math.max(20 * u, ship.y)); }
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+  window.addEventListener('resize', resize);
+
+  /* ---------- durum ---------- */
+  var mode = 'start', time = 0, ship = null, rocks = [], comets = [], warns = [], parts = [], stars = [];
+  var lives = 3, inv = 0, shake = 0, spawnT = 0, cometT = 0, bigT = 0, hintT = 3, usedTouch = false;
+  var inp = { x: 0, y: 0 };
+  for (var s = 0; s < 70; s++) stars.push({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.7 });
+
+  function rnd(a, b){ return a + Math.random() * (b - a); }
+  function reset(){
+    time = 0; lives = 3; inv = 0; shake = 0; spawnT = 1; cometT = 12; bigT = 18; hintT = 3;
+    rocks = []; comets = []; warns = []; parts = [];
+    ship = { x: cw * 0.5, y: ch * 0.5, vx: 0, vy: 0, a: -Math.PI / 2, r: 9 * u };
+    updateHud();
+  }
+  function updateHud(){
+    timeHud.textContent = 'Süre ' + fmt(time);
+    livesHud.textContent = 'Can ' + lives;
+    bestHud.textContent = 'Rekor ' + fmt(best);
+  }
+  function showOnly(card){
+    [startCard, pauseCard, overCard].forEach(function(c){ c.classList.toggle('show', c === card); });
+  }
+  function startGame(){ reset(); mode = 'play'; showOnly(null); }
+  function pauseGame(){ if (mode === 'play') { mode = 'pause'; showOnly(pauseCard); } }
+  function resumeGame(){ if (mode === 'pause') { mode = 'play'; showOnly(null); } }
+  function gameOver(){
+    mode = 'over';
+    var newBest = time > best;
+    if (newBest) { best = time; saveBest(); }
+    document.getElementById('overTitle').textContent = newBest ? 'Yeni rekor' : 'Oyun bitti';
+    document.getElementById('overTime').textContent = fmt(time);
+    document.getElementById('overText').textContent = 'Rekor: ' + fmt(best);
+    updateHud();
+    showOnly(overCard);
+  }
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('againBtn').addEventListener('click', startGame);
+  document.getElementById('restartBtn').addEventListener('click', startGame);
+  document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+  document.getElementById('pauseBtn').addEventListener('click', function(){ if (mode === 'play') pauseGame(); else if (mode === 'pause') resumeGame(); });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) pauseGame(); });
+
+  /* ---------- kontrol: dokunulan yerde şeffaf joystick ---------- */
+  var stick = { on: false, id: -1, ox: 0, oy: 0, x: 0, y: 0 }, R = 56;
+  function pt(e){ var r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  stage.addEventListener('pointerdown', function(e){
+    if (e.target.closest('button') || e.target.closest('.card')) return;
+    if (stick.on) return;
+    var p = pt(e); stick.on = true; stick.id = e.pointerId; stick.ox = stick.x = p.x; stick.oy = stick.y = p.y; usedTouch = true;
+    try { stage.setPointerCapture(e.pointerId); } catch (er) {}
+    e.preventDefault();
+  });
+  stage.addEventListener('pointermove', function(e){
+    if (!stick.on || e.pointerId !== stick.id) return;
+    var p = pt(e); stick.x = p.x; stick.y = p.y; e.preventDefault();
+  });
+  function endStick(e){ if (stick.on && e.pointerId === stick.id) { stick.on = false; } }
+  stage.addEventListener('pointerup', endStick);
+  stage.addEventListener('pointercancel', endStick);
+  var kb = { l: 0, r: 0, u: 0, d: 0 };
+  var KEYS = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'd', s: 'd', S: 'd' };
+  window.addEventListener('keydown', function(e){ if (KEYS[e.key]) { kb[KEYS[e.key]] = 1; e.preventDefault(); } if (e.key === 'Escape') { if (mode === 'play') pauseGame(); else if (mode === 'pause') resumeGame(); } });
+  window.addEventListener('keyup', function(e){ if (KEYS[e.key]) kb[KEYS[e.key]] = 0; });
+  function readInput(){
+    var x = 0, y = 0;
+    if (stick.on) {
+      var dx = stick.x - stick.ox, dy = stick.y - stick.oy, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > R) { stick.ox = stick.x - dx / d * R; stick.oy = stick.y - dy / d * R; dx = stick.x - stick.ox; dy = stick.y - stick.oy; d = R; }
+      if (d > 6) { var m = Math.min(1, (d - 6) / (R - 6)); x = dx / d * m; y = dy / d * m; }
+    }
+    x += kb.r - kb.l; y += kb.d - kb.u;
+    var n = Math.sqrt(x * x + y * y); if (n > 1) { x /= n; y /= n; }
+    if (inp.x || inp.y) { x = inp.x; y = inp.y; }
+    return { x: x, y: y };
+  }
+
+  /* ---------- oluşturma ---------- */
+  function difficulty(){ return Math.min(1, time / 150); }
+  function spawnRock(big){
+    var side = Math.floor(Math.random() * 4), x, y, m = 40 * u;
+    if (side === 0) { x = rnd(0, cw); y = -m; } else if (side === 1) { x = cw + m; y = rnd(0, ch); }
+    else if (side === 2) { x = rnd(0, cw); y = ch + m; } else { x = -m; y = rnd(0, ch); }
+    var d = difficulty(), r = big ? 40 * u : rnd(9, 26) * u;
+    var tx = ship.x + rnd(-130, 130) * u, ty = ship.y + rnd(-90, 90) * u;
+    var ang = Math.atan2(ty - y, tx - x), sp = (big ? 55 : rnd(70, 110)) * u * (1 + d * 1.5) * (big ? 1 : (26 * u / Math.max(r, 12 * u)) * 0.5 + 0.7);
+    var pts = [], n = 9;
+    for (var i = 0; i < n; i++) pts.push(rnd(0.78, 1.08));
+    rocks.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: r, rot: rnd(0, 6.28), vr: rnd(-1.2, 1.2), pts: pts, big: !!big, tone: Math.floor(rnd(0, 3)) });
+  }
+  function spawnComet(){
+    var side = Math.floor(Math.random() * 4), x, y, m = 30 * u;
+    if (side === 0) { x = rnd(0.15, 0.85) * cw; y = -m; } else if (side === 1) { x = cw + m; y = rnd(0.15, 0.85) * ch; }
+    else if (side === 2) { x = rnd(0.15, 0.85) * cw; y = ch + m; } else { x = -m; y = rnd(0.15, 0.85) * ch; }
+    var ang = Math.atan2(ship.y - y, ship.x - x);
+    warns.push({ x: x, y: y, ang: ang, t: 1.3 });
+  }
+  function burst(x, y, n, col){
+    for (var i = 0; i < n; i++) { var a = rnd(0, 6.28), s = rnd(30, 160) * u; parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: rnd(0.3, 0.8), c: col }); }
+  }
+
+  /* ---------- güncelleme ---------- */
+  function update(dt){
+    if (mode !== 'play') {
+      for (var q = 0; q < stars.length; q++) { stars[q].y += dt * 0.01 * stars[q].z; if (stars[q].y > 1) stars[q].y -= 1; }
+      return;
+    }
+    time += dt; var d = difficulty();
+    if (usedTouch) hintT = 0; else hintT = Math.max(0, hintT - dt * 0.2);
+    var v = readInput(), top = 240 * u * (1 + 0.0 * d);
+    var k = Math.min(1, dt * 9);
+    ship.vx += (v.x * top - ship.vx) * k; ship.vy += (v.y * top - ship.vy) * k;
+    ship.x += ship.vx * dt; ship.y += ship.vy * dt;
+    var pad = 14 * u; ship.x = Math.max(pad, Math.min(cw - pad, ship.x)); ship.y = Math.max(pad, Math.min(ch - pad, ship.y));
+    var sp = Math.sqrt(ship.vx * ship.vx + ship.vy * ship.vy);
+    if (sp > 20 * u) { var ta = Math.atan2(ship.vy, ship.vx), da = ta - ship.a; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; ship.a += da * Math.min(1, dt * 12); }
+    if (sp > 30 * u && Math.random() < 0.8) parts.push({ x: ship.x - Math.cos(ship.a) * 9 * u, y: ship.y - Math.sin(ship.a) * 9 * u, vx: -ship.vx * 0.15, vy: -ship.vy * 0.15, t: 0.3, c: '#ffb347' });
+    if (inv > 0) inv -= dt;
+    if (shake > 0) shake -= dt;
+
+    spawnT -= dt;
+    if (spawnT <= 0) { spawnRock(false); spawnT = Math.max(0.28, 1.15 - d * 0.85) * rnd(0.7, 1.3); }
+    bigT -= dt; if (bigT <= 0) { spawnRock(true); bigT = Math.max(9, 22 - d * 12); }
+    cometT -= dt; if (cometT <= 0 && time > 10) { spawnComet(); cometT = Math.max(6, 16 - d * 10); }
+
+    for (var i = rocks.length - 1; i >= 0; i--) {
+      var r = rocks[i]; r.x += r.vx * dt; r.y += r.vy * dt; r.rot += r.vr * dt;
+      var mm = 80 * u;
+      if (r.x < -mm - r.r || r.x > cw + mm + r.r || r.y < -mm - r.r || r.y > ch + mm + r.r) { rocks.splice(i, 1); continue; }
+      var dx = r.x - ship.x, dy = r.y - ship.y, rr = r.r * 0.86 + ship.r * 0.8;
+      if (inv <= 0 && dx * dx + dy * dy < rr * rr) { hit(); burst(r.x, r.y, 10, '#b9b3c9'); rocks.splice(i, 1); }
+    }
+    for (var w = warns.length - 1; w >= 0; w--) {
+      var ww = warns[w]; ww.t -= dt;
+      if (ww.t <= 0) { comets.push({ x: ww.x, y: ww.y, vx: Math.cos(ww.ang) * 520 * u, vy: Math.sin(ww.ang) * 520 * u, r: 6 * u }); warns.splice(w, 1); }
+    }
+    for (var c = comets.length - 1; c >= 0; c--) {
+      var cm = comets[c]; cm.x += cm.vx * dt; cm.y += cm.vy * dt;
+      if (cm.x < -120 * u || cm.x > cw + 120 * u || cm.y < -120 * u || cm.y > ch + 120 * u) { comets.splice(c, 1); continue; }
+      var cx = cm.x - ship.x, cy = cm.y - ship.y, cr = cm.r + ship.r * 0.8;
+      if (inv <= 0 && cx * cx + cy * cy < cr * cr) { hit(); burst(cm.x, cm.y, 8, '#8fe3ff'); comets.splice(c, 1); }
+    }
+    for (var p = parts.length - 1; p >= 0; p--) { var pa = parts[p]; pa.t -= dt; pa.x += pa.vx * dt; pa.y += pa.vy * dt; if (pa.t <= 0) parts.splice(p, 1); }
+    for (var st = 0; st < stars.length; st++) { var sr = stars[st]; sr.y += dt * 0.012 * sr.z; sr.x -= ship.vx * dt * 0.00004 * sr.z; if (sr.y > 1) { sr.y -= 1; sr.x = Math.random(); } if (sr.x < 0) sr.x += 1; if (sr.x > 1) sr.x -= 1; }
+    updateHud();
+  }
+  function hit(){
+    lives--; inv = 1.6; shake = 0.25; burst(ship.x, ship.y, 14, '#5fd0c4'); updateHud();
+    if (lives <= 0) { burst(ship.x, ship.y, 30, '#ffb347'); gameOver(); }
+  }
+
+  /* ---------- çizim ---------- */
+  var TONES = [['#7d7a8c', '#625f72'], ['#8a7a6b', '#6f6155'], ['#6f7f8c', '#566673']];
+  function drawRock(r){
+    var t = TONES[r.tone];
+    ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.rot);
+    ctx.fillStyle = t[0]; ctx.beginPath();
+    for (var i = 0; i < r.pts.length; i++) { var a = i / r.pts.length * 6.2832, rr = r.r * r.pts[i]; if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(rr, 0); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = t[1];
+    ctx.beginPath(); ctx.arc(-r.r * 0.25, -r.r * 0.2, r.r * 0.22, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(r.r * 0.3, r.r * 0.25, r.r * 0.15, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  function drawShip(){
+    if (inv > 0 && Math.floor(inv * 14) % 2 === 0) return;
+    ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.a);
+    var s = u * 1.15;
+    ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(-9 * s, -3 * s); ctx.lineTo(-9 * s - (4 + Math.random() * 4) * s, 0); ctx.lineTo(-9 * s, 3 * s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5fd0c4'; ctx.beginPath(); ctx.moveTo(11 * s, 0); ctx.lineTo(-9 * s, -8 * s); ctx.lineTo(-5 * s, 0); ctx.lineTo(-9 * s, 8 * s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0d1226'; ctx.beginPath(); ctx.arc(1 * s, 0, 2.4 * s, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  function draw(){
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#0d1226'; ctx.fillRect(0, 0, cw, ch);
+    for (var i = 0; i < stars.length; i++) { var s = stars[i]; ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + s.z * 0.55) + ')'; var z = (1 + s.z) * u; ctx.fillRect(s.x * cw, s.y * ch, z, z); }
+    ctx.save();
+    if (shake > 0) ctx.translate(rnd(-1, 1) * 5 * u * (shake / 0.25), rnd(-1, 1) * 5 * u * (shake / 0.25));
+    for (var w = 0; w < warns.length; w++) {
+      var ww = warns[w], blink = Math.floor(ww.t * 8) % 2 === 0;
+      var ex = Math.max(14 * u, Math.min(cw - 14 * u, ww.x)), ey = Math.max(14 * u, Math.min(ch - 14 * u, ww.y));
+      ctx.fillStyle = blink ? '#ff6b6b' : 'rgba(255,107,107,.35)';
+      ctx.save(); ctx.translate(ex, ey); ctx.rotate(ww.ang); ctx.beginPath(); ctx.moveTo(9 * u, 0); ctx.lineTo(-6 * u, -7 * u); ctx.lineTo(-6 * u, 7 * u); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    for (var r = 0; r < rocks.length; r++) drawRock(rocks[r]);
+    for (var c = 0; c < comets.length; c++) {
+      var cm = comets[c], l = Math.sqrt(cm.vx * cm.vx + cm.vy * cm.vy);
+      ctx.strokeStyle = 'rgba(143,227,255,.45)'; ctx.lineWidth = cm.r * 1.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cm.x, cm.y); ctx.lineTo(cm.x - cm.vx / l * 70 * u, cm.y - cm.vy / l * 70 * u); ctx.stroke();
+      ctx.fillStyle = '#e8fbff'; ctx.beginPath(); ctx.arc(cm.x, cm.y, cm.r, 0, 6.2832); ctx.fill();
+    }
+    for (var p = 0; p < parts.length; p++) { var pa = parts[p]; ctx.globalAlpha = Math.max(0, Math.min(1, pa.t * 2.5)); ctx.fillStyle = pa.c; ctx.fillRect(pa.x, pa.y, 2.5 * u, 2.5 * u); }
+    ctx.globalAlpha = 1;
+    if (ship && mode !== 'start' && mode !== 'over') drawShip();
+    ctx.restore();
+    if (mode === 'play') {
+      if (stick.on) {
+        ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(stick.ox, stick.oy, R, 0, 6.2832); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.38)'; ctx.beginPath(); ctx.arc(stick.x, stick.y, 22, 0, 6.2832); ctx.fill();
+      } else if (hintT > 0) {
+        ctx.globalAlpha = Math.min(1, hintT); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cw / 2, ch * 0.72, R, 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(cw / 2, ch * 0.72, 22, 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  var prev = performance.now();
+  function frame(now){ var dt = Math.min((now - prev) / 1000, 0.033); prev = now; update(dt); draw(); requestAnimationFrame(frame); }
+  resize(); reset(); updateHud();
+  document.getElementById('startBest').textContent = best > 0 ? 'Rekor: ' + fmt(best) : '';
+  requestAnimationFrame(frame);
+
+  window.__uzay = {
+    state: function(){ return { mode: mode, time: time, lives: lives, ship: ship, rocks: rocks, comets: comets, warns: warns, inv: inv, best: best }; },
+    start: startGame, step: function(dt){ update(dt); }, input: function(x, y){ inp.x = x; inp.y = y; },
+    size: function(){ return { cw: cw, ch: ch, u: u }; }
+  };
+})();
+</script>
+</body>
+</html>
